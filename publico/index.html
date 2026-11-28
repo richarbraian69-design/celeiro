@@ -687,6 +687,91 @@ tfoot td{background:transparent;border-top-color:rgba(255,255,255,.28)}
 .faixa.partida b{color:var(--tx)}
 .faixa.partida ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
 .faixa.partida .link{font-size:12.5px}
+
+/* ===== Identidade do novo JARVIS / Vorssaint (sobre a ilha preta): blocos cheios em vez de círculos, cartões sólidos,
+   botões claros (#e8e8ed) com ícone escuro, item aberto com anel branco, laranja cheio só na ação principal ===== */
+:root{--bloco:#e8e8ed;--bloco-tx:#0b0b0d;--cartao:#141416;--cartao-2:#1c1c1e;--anel:0 0 0 2px #000,0 0 0 4px #fff;--anel-laranja:0 0 0 2px #000,0 0 0 4.5px #ff9f0a}
+
+/* coluna de seções: blocos */
+.app{grid-template-columns:74px minmax(0,1fr)}
+.lateral{gap:10px;padding:18px 0 14px 16px}
+.nav{gap:10px;padding:4px}
+.nav-sep{width:20px;background:rgba(255,255,255,.12);margin:4px 0}
+.redondo,.nav button{width:44px;height:44px;border:0;border-radius:13px;background:var(--bloco);color:var(--bloco-tx);transition:box-shadow .15s,transform .12s,background .15s}
+.redondo svg,.nav button svg{width:20px;height:20px;stroke-width:2}
+.redondo:hover,.nav button:hover{background:#fff}
+.nav button[aria-current="true"]{background:#fff;color:var(--bloco-tx);box-shadow:var(--anel)}
+.redondo.pq{width:30px;height:30px;border-radius:9px}.redondo.pq svg{width:16px;height:16px}
+.selo{top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#fff;color:#000;font-size:10px;line-height:17px;box-shadow:0 0 0 2px #000}
+.selo.alerta{background:var(--alerta);color:#fff}
+.lateral-pe .redondo{background:var(--cartao-2);color:var(--tx2);border:1px solid rgba(255,255,255,.12)}
+.lateral-pe .redondo:hover{background:#2c2c2e;color:#fff}
+
+/* topo da ilha */
+.topo-marca{gap:9px;font-size:13.5px;font-weight:650}
+.topo-marca svg{width:28px;height:28px;padding:5px;border-radius:9px;background:var(--bloco);color:var(--bloco-tx);stroke-width:2}
+.mes .icone-btn{width:30px;height:30px;border:0;border-radius:9px;background:var(--bloco);color:var(--bloco-tx)}
+.mes .icone-btn:hover{background:#fff}
+.mes b{font-size:14px;font-weight:650}
+
+/* texto: rótulos curtos em maiúsculas, títulos de seção em 13 a 16 px */
+.h2{font-size:16px;font-weight:650}
+.saudacao{font-size:16px;font-weight:650}
+.rot{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--tx3)}
+.forma h3,.cartao h4,.cel-tit{font-size:13.5px;font-weight:650}
+.num small,.tile small,.cx-resumo small{font-size:11.5px;font-weight:600;color:var(--tx3)}
+
+/* cartões sólidos */
+.painel,.cartao,.forma,.cx-resumo,.ent-forma,.num,.anel-dia,.cel-card{background:var(--cartao);border:1px solid rgba(255,255,255,.09);border-radius:14px}
+.painel.fundo,.cartao .forma{background:var(--cartao-2);border-color:rgba(255,255,255,.12)}
+.banner{background:var(--cartao-2);border:1px solid rgba(255,255,255,.12);border-radius:14px}
+.banner-prog{background:#2c2c2e}
+.faixa{border-radius:12px}
+.faixa.cinza{background:var(--cartao);border-color:rgba(255,255,255,.09)}
+.tab-proj td:first-child,.tab-proj th:first-child{background:var(--cartao)}
+
+/* botões: blocos de cantos arredondados */
+.btn{border-radius:10px;font-weight:650;font-size:13px;padding:7px 14px;min-height:32px}
+.btn-p{border-radius:9px;padding:5px 11px;font-size:12.5px;min-height:28px}
+.btn-acao{background:var(--laranja);color:var(--bloco-tx);font-weight:700}
+.btn-acao:hover{background:#ffb340}
+.btn-escuro{background:#fff;color:var(--bloco-tx)}
+.btn-escuro:hover{background:var(--bloco)}
+.btn-claro,.banner .btn{background:var(--bloco);color:var(--bloco-tx);border:0}
+.btn-claro:hover,.banner .btn:hover{background:#fff}
+.icone-btn{border-radius:9px}
+.icone-btn:hover{background:rgba(255,255,255,.1)}
+.toast{border-radius:16px;background:var(--cartao-2)}
+.toast-acao{background:#fff;color:var(--bloco-tx);border-radius:9px}
+.chip{border-radius:9px;background:var(--bloco);color:var(--bloco-tx);font-weight:600}
+.chip[aria-pressed="true"]{background:#fff;color:var(--bloco-tx);box-shadow:var(--anel)}
+
+/* campos */
+.campo{background:var(--cartao-2);border:1px solid rgba(255,255,255,.12);border-radius:11px}
+input.campo,select.campo{border-radius:11px}
+.campo:focus{border-color:rgba(255,255,255,.35)}
+
+/* selos e marcas pequenas */
+.tag,.tag.cinza{border-radius:7px;background:rgba(255,255,255,.09)}
+.pill{border-radius:7px}
+.pill-btn{border-radius:7px}
+.pill.ok{background:rgba(48,209,88,.16);border-color:transparent}
+.ponto{border-radius:3px}
+.circ{border-radius:8px}
+.circ.on{background:#fff;border-color:#fff;color:var(--bloco-tx)}
+
+/* listas e janelas */
+.folha{border-radius:22px}
+.print-zona{border-radius:14px;background:var(--cartao)}
+.graf-tip{border-radius:11px;background:var(--cartao-2)}
+.sacas i{border-radius:5px}
+
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .lateral{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+  .nav button,.lateral-pe .redondo{width:42px;height:42px;border-radius:12px}
+  .nav-sep{width:1px;height:22px;margin:0 2px}
+}
 </style>
 
 <div class="entrada" id="entrada"><div class="ent-centro"><div class="ent-arte" id="ent-arte"></div><p class="ent-sub">Abrindo o celeiro…</p></div></div>
