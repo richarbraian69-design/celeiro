@@ -772,6 +772,94 @@ input.campo,select.campo{border-radius:11px}
   .nav button,.lateral-pe .redondo{width:42px;height:42px;border-radius:12px}
   .nav-sep{width:1px;height:22px;margin:0 2px}
 }
+
+/* ===== Revisão de design: hierarquia de botões, filtros, campos e celular ===== */
+/* três níveis: laranja (uma ação por tela), bloco claro (ações da seção), bloco escuro (ações que se repetem em lista) */
+.ct .btn,.cxv-itens .pill-btn{background:var(--cartao-2);color:#fff;border:1px solid rgba(255,255,255,.14)}
+.ct .btn:hover,.cxv-itens .pill-btn:hover{background:var(--bloco);color:var(--bloco-tx);border-color:transparent}
+.chip{background:var(--cartao-2);color:var(--tx2);border:1px solid rgba(255,255,255,.1)}
+.chip:hover{color:#fff;border-color:rgba(255,255,255,.22)}
+.chip[aria-pressed="true"]{background:#fff;color:var(--bloco-tx);border-color:#fff;box-shadow:none}
+.tab-proj small.nota-proj{white-space:nowrap;max-width:none}
+.campos:has(> label > input[data-cfg][data-tipo="num"]){grid-template-columns:repeat(auto-fill,minmax(150px,210px))}
+.ct,.lc,.cxv summary{transition:background .15s}
+.ct:hover{background:rgba(255,255,255,.03)}
+@media (max-width:860px){
+  .nav{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
+}
+@media (max-width:640px){
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding:2px 14px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none}
+  .conteudo{grid-template-areas:"banner" "lado" "vista" "cel"}
+  .lado{display:contents}
+  .numeros{grid-area:lado}
+  .cel-card{grid-area:cel}
+  .filtros{gap:8px 14px}
+  .filtros .seg{flex-wrap:wrap;max-width:100%;min-width:0}
+  .seg-meses select.campo{max-width:calc(100vw - 150px);text-overflow:ellipsis}
+  .grade.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* ===== Movimento, na linha do JARVIS e do Vorssaint: a ilha desce do topo, o conteúdo sobe em sequência,
+   as barras enchem, a janela desce como o notch, e a luz laranja gira enquanto algo trabalha ===== */
+:root{--mola:cubic-bezier(.2,.8,.2,1);--ja:0ms}
+@property --giro{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes giro{to{--giro:360deg}}
+@keyframes descer{from{opacity:0;transform:translateY(-28px)}to{opacity:1;transform:none}}
+@keyframes entrar-lado{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@keyframes entrar-baixo{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes sobe{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes encher{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes anel-mes{from{stroke-dashoffset:150.8}}
+@keyframes tracar{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes surgir{from{opacity:0}to{opacity:1}}
+@keyframes sumir{to{opacity:0}}
+@keyframes pop{0%{transform:scale(.84)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes descer-folha{from{opacity:.3;transform:translateY(-100%)}to{opacity:1;transform:none}}
+@keyframes subir-folha{to{opacity:0;transform:translateY(-36px)}}
+@keyframes toast-sobe{from{opacity:0;transform:translate(-50%,18px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+
+/* abertura do app */
+.principal{animation:descer .55s var(--mola) both}
+.lateral{animation:entrar-lado .5s var(--mola) .08s both}
+@media (max-width:860px){.lateral{animation-name:entrar-baixo}}
+.ent-centro,.ent-forma{animation:sobe .5s var(--mola) both}
+
+/* troca de tela ou de mês: o conteúdo sobe em sequência (o --ja mantém o ritmo se a tela redesenhar no meio) */
+.entra > * > *,.entra .conteudo > .vista > *{animation:sobe .42s var(--mola) both;animation-delay:calc(var(--i,0) * 45ms - var(--ja))}
+.entra .conteudo > .vista{animation:none}
+.entra > * > :nth-child(2){--i:1}.entra > * > :nth-child(3){--i:2}.entra > * > :nth-child(4){--i:3}.entra > * > :nth-child(5){--i:4}.entra > * > :nth-child(6){--i:5}.entra > * > :nth-child(n+7){--i:6}
+.entra .conteudo > .vista > :nth-child(1){--i:2}.entra .conteudo > .vista > :nth-child(2){--i:3}.entra .conteudo > .vista > :nth-child(3){--i:4}.entra .conteudo > .vista > :nth-child(n+4){--i:5}
+.entra .barra i{transform-origin:left center;animation:encher .8s var(--mola) both;animation-delay:calc(200ms - var(--ja))}
+.entra .anel-dia .feito{animation:anel-mes .9s var(--mola) both;animation-delay:calc(200ms - var(--ja))}
+.entra .sacas i.cheia{animation:pop .4s var(--mola) both;animation-delay:calc(260ms + var(--n,0) * 45ms - var(--ja))}
+.sacas i:nth-child(2){--n:1}.sacas i:nth-child(3){--n:2}.sacas i:nth-child(4){--n:3}.sacas i:nth-child(5){--n:4}.sacas i:nth-child(6){--n:5}.sacas i:nth-child(7){--n:6}.sacas i:nth-child(8){--n:7}.sacas i:nth-child(9){--n:8}.sacas i:nth-child(10){--n:9}.sacas i:nth-child(11){--n:10}.sacas i:nth-child(12){--n:11}
+.entra .g-linha{stroke-dasharray:1;animation:tracar 1s var(--mola) both;animation-delay:calc(220ms - var(--ja))}
+.entra .g-ponto,.entra .g-rot.forte{animation:surgir .35s ease both;animation-delay:calc(900ms - var(--ja))}
+#nav.trocou button[aria-current="true"]{animation:pop .36s var(--mola);animation-delay:calc(0ms - var(--ja))}
+
+/* toque e foco */
+.btn,.chip,.icone-btn,.pill-btn,.toast-acao{transition:background .15s,color .15s,border-color .15s,transform .12s var(--mola),box-shadow .15s}
+.btn:active,.chip:active,.pill-btn:active,.toast-acao:active{transform:scale(.96)}
+.campo{transition:border-color .15s,background .15s}
+.barra i{transition:width .6s var(--mola)}
+
+/* janela: desce do topo, como o notch abrindo */
+.veu{place-items:start center;padding-top:0;animation:surgir .2s ease both}
+.folha{border-top:0;border-radius:0 0 26px 26px;padding-top:calc(20px + env(safe-area-inset-top,0px));animation:descer-folha .42s var(--mola) both}
+.veu.saindo{animation:sumir .17s ease both;pointer-events:none}
+.veu.saindo .folha{animation:subir-folha .17s ease-in both}
+.toast{animation:toast-sobe .4s var(--mola) both}
+
+/* abrir uma caixinha ou a lista de pagas */
+details.abriu[open] > :not(summary){animation:sobe .28s var(--mola) both}
+.cxv-seta{transition:transform .22s var(--mola)}
+
+/* trabalhando: a luz laranja que gira, como no agente do JARVIS */
+.print-zona.lendo{position:relative;border-color:transparent}
+.print-zona.lendo::before{content:"";position:absolute;inset:-2px;border-radius:16px;padding:2px;pointer-events:none;background:conic-gradient(from var(--giro),transparent 0 52%,var(--laranja) 78%,#fff 93%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:giro 1.7s linear infinite}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
 <div class="entrada" id="entrada"><div class="ent-centro"><div class="ent-arte" id="ent-arte"></div><p class="ent-sub">Abrindo o celeiro…</p></div></div>
@@ -986,7 +1074,7 @@ var S = {
   db:null, semDb:false, cfg:null, cfgOk:false, clientes:[], lanc:[], movs:[], receb:null, exames:{},
   ajustes:[], proj:{h:6, modo:'', novos:0}, cxEdit:false, cxAbertas:{}, cxObs:{},
   view:'inicio', mes:ymDe(hoje()), filtroCx:'', editLanc:null, imgOk:false, usuario:null, contas:null,
-  revisao:null, lendo:false, celAberto:null, renderPendente:false, importando:false, confImport:null, semDisco:false
+  animar:true, revisao:null, lendo:false, celAberto:null, renderPendente:false, importando:false, confImport:null, semDisco:false
 };
 try{ var hv=location.hash.replace('#',''); if(VISTAS.some(function(v){return v[0]===hv;})) S.view=hv; }catch(e){}
 try{ var pj=JSON.parse(localStorage.getItem('celeiro-proj')||'null'); if(pj&&typeof pj==='object') Object.assign(S.proj,pj); }catch(e){}
@@ -1177,7 +1265,19 @@ function render(){
   }
   var fn={inicio:vInicio,lancamentos:vLanc,caixinhas:vCaixinhas,cartao:vCartao,ajustar:vAjustar,projecoes:vProjecoes,celeiro:vCeleiro,empresa:vEmpresa,exame:vExame,ajustes:vAjustes}[S.view]||vInicio;
   v.innerHTML = fn();
+  marcarEntrada(v);
   if(S.view==='inicio') iniciarBanner();
+}
+/* Movimento de entrada: só quando a pessoa troca de tela ou de mês. Se a tela redesenhar no meio (chegou dado novo),
+   o --ja diz quanto tempo já passou e a animação continua de onde estava, em vez de recomeçar. */
+var animT0=0, animFim=null;
+function marcarEntrada(v){
+  var raiz=document.documentElement, nav=document.getElementById('nav');
+  if(S.animar){
+    S.animar=false; animT0=performance.now(); raiz.style.setProperty('--ja','0ms');
+    v.classList.add('entra'); if(nav) nav.classList.add('trocou');
+    clearTimeout(animFim); animFim=setTimeout(function(){ v.classList.remove('entra'); if(nav) nav.classList.remove('trocou'); animT0=0; raiz.style.setProperty('--ja','0ms'); },1500);
+  } else if(animT0){ raiz.style.setProperty('--ja',Math.round(performance.now()-animT0)+'ms'); }
 }
 function renderNav(){
   var alertas = S.cfg ? contarAlertas() : 0;
@@ -1334,7 +1434,7 @@ function vLanc(){
 function painelPrint(){
   if(!S.imgOk) return '<div class="forma"><h3>Lançar pelo <em>print</em></h3><p class="nota">A leitura de prints liga quando a chave <b>ANTHROPIC_API_KEY</b> estiver nas variáveis do Railway.</p></div>';
   return '<div class="forma"><h3>Lançar pelo <em>print</em></h3><p class="nota">Mande o print do extrato, da fatura ou do comprovante. O Claude lê cada gasto e pergunta de qual caixinha ele é. Dica: em qualquer tela do Celeiro, é só colar o print com Ctrl+V.</p>'+
-    '<label class="print-zona" id="print-zona" for="print-arq">'+I.img+'<span>'+(S.lendo?'Lendo o print…':'Escolher ou arrastar prints aqui')+'</span><input type="file" id="print-arq" accept="image/png,image/jpeg,image/webp" multiple hidden></label>'+
+    '<label class="print-zona'+(S.lendo?' lendo':'')+'" id="print-zona" for="print-arq">'+I.img+'<span>'+(S.lendo?'Lendo o print…':'Escolher ou arrastar prints aqui')+'</span><input type="file" id="print-arq" accept="image/png,image/jpeg,image/webp" multiple hidden></label>'+
     (S.lendo?'<button class="btn btn-claro btn-p" data-act="parar-print">Parar</button>':'')+'</div>';
 }
 function revisaoHtml(){
@@ -1572,7 +1672,7 @@ function vExame(){
     '<div class="painel">'+pergs+'</div>'+
     '<div class="forma"><div class="campos"><label class="largo">O que saiu do controle?<textarea class="campo" id="ex-controle" data-ex="controle">'+esc(ex.controle||'')+'</textarea></label><label class="largo">Propósito para a próxima semana<input class="campo" id="ex-proposito" data-ex="proposito" value="'+esc(ex.proposito||'')+'" placeholder="Ex.: rancho maior para não pedir pizza"></label></div></div>'+
     (anteriores?'<section class="secao"><p class="rot">Semanas anteriores</p><div class="cartao"><div class="linhas">'+anteriores+'</div></div></section>':'')+
-    '<p class="nota"><em style="font-family:var(--f-serif);font-size:1.1em">São José, provedor da Sagrada Família,</em> rogai por nós.</p></div>';
+    '</div>';
 }
 
 /* ---------- Vista: Ajustar finanças ---------- */
@@ -1581,7 +1681,7 @@ function vAjustar(){
   var hj=hoje(), ymMes=ymDe(hj), ymP=ymFaturaAPagar(), ymN=addMes(ymP,1);
   var sc=ultimoAjuste('saldo','casa'), sk=ultimoAjuste('saldo','crown'), pl=ultimoAjuste('prolabore',ymMes), cuA=ultimoAjuste('custos',ymMes);
   function quando(a){ return a ? 'Último: '+brl(a.valor)+' em '+dataBR(a.data)+(a.tipo==='saldo' ? (a.data<hj ? '. <button class="link" type="button" data-act="saldo-confirma" data-ref="'+esc(a.ref)+'">Continua '+brl(a.valor)+' hoje</button>' : ' (hoje)') : '') : 'Ainda não informado'; }
-  function campo(id,rot,ajuda,atual){ return '<label>'+rot+'<input class="campo num" id="'+id+'" inputmode="decimal" placeholder="'+(atual!=null?'sem mudar ('+valorCampo(atual)+')':'0,00')+'" autocomplete="off"><small class="nota">'+ajuda+'</small></label>'; }
+  function campo(id,rot,ajuda,atual){ return '<label>'+rot+'<input class="campo num" id="'+id+'" inputmode="decimal" placeholder="'+(atual!=null?'sem mudar ('+brl(atual).replace(/R\$\s*/,'')+')':'0,00')+'" autocomplete="off"><small class="nota">'+ajuda+'</small></label>'; }
   var suspeitos=S.lanc.filter(function(l){ return l.valor>=5000 && (ymDe(l.data)===ymMes || ymDe(l.data)===addMes(ymMes,-1)); }).sort(function(a,b){ return b.valor-a.valor; });
   var est=gastoNormalCartaoEstimado(), normalCfg=num(cfg().cartao&&cfg().cartao.normal);
   var hist=[].concat(
@@ -1691,7 +1791,7 @@ function grafico(id, labels, series, opts){
   series.forEach(function(se){
     var pts=se.valores.map(function(v,i){ return x(i).toFixed(1)+','+y(v).toFixed(1); });
     if(series.length===1){ var base=y(Math.max(esc2.min,Math.min(0,esc2.max))); s+='<path class="g-area" style="fill:'+se.cor+'" d="M'+x(0).toFixed(1)+','+base.toFixed(1)+' L'+pts.join(' L')+' L'+x(n-1).toFixed(1)+','+base.toFixed(1)+' Z"/>'; }
-    s+='<polyline class="g-linha" style="stroke:'+se.cor+'" points="'+pts.join(' ')+'"/>';
+    s+='<polyline class="g-linha" pathLength="1" style="stroke:'+se.cor+'" points="'+pts.join(' ')+'"/>';
     se.valores.forEach(function(v,i){ s+='<circle class="g-ponto'+(i===n-1?' fim':'')+'" style="fill:'+(v<0&&opts.negAlerta?'var(--alerta)':se.cor)+'" cx="'+x(i).toFixed(1)+'" cy="'+y(v).toFixed(1)+'" r="'+(i===n-1?5:4)+'"/>'; });
     fins.push({y:y(se.valores[n-1]), txt:(series.length>1?se.nome+' ':'')+brlCurto(se.valores[n-1])});
   });
@@ -1854,7 +1954,13 @@ function abrirNovo(pre){
     var el=document.getElementById('q-valor'); if(el){ el.focus(); if(el.select) el.select(); }
   },30);
 }
-function fecharCamada(){ document.getElementById('camada').innerHTML=''; if(S.renderPendente){ S.renderPendente=false; render(); } }
+function fecharCamada(){
+  var cam=document.getElementById('camada'), veu=cam.firstElementChild;
+  function limpar(){ if(cam.firstElementChild===veu) cam.innerHTML=''; if(S.renderPendente){ S.renderPendente=false; render(); } }
+  if(!veu || veu.classList.contains('saindo')) { if(!veu) limpar(); return; }
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ limpar(); return; }
+  veu.classList.add('saindo'); setTimeout(limpar,170);
+}
 
 /* ---------- Toast ---------- */
 var toastT=null;
@@ -1887,8 +1993,8 @@ document.addEventListener('click',function(ev){
   var a=el.getAttribute('data-act');
   if(a==='fechar-veu' && ev.target!==el) return;
   switch(a){
-    case 'ver': S.view=el.dataset.v; S.editLanc=null; try{ history.replaceState(null,'','#'+S.view); }catch(e){} render(); window.scrollTo(0,0); break;
-    case 'mes': S.mes=addMes(S.mes,Number(el.dataset.n)); assinarLanc(); assinarReceb(); render(); break;
+    case 'ver': if(S.view!==el.dataset.v) S.animar=true; S.view=el.dataset.v; S.editLanc=null; try{ history.replaceState(null,'','#'+S.view); }catch(e){} render(); window.scrollTo(0,0); break;
+    case 'mes': S.mes=addMes(S.mes,Number(el.dataset.n)); S.animar=true; assinarLanc(); assinarReceb(); render(); break;
     case 'novo': abrirNovo(); break;
     case 'pagar-conta': ev.preventDefault(); abrirNovo({cx:el.dataset.cx, it:el.dataset.it, ym:S.mes}); break;
     case 'fechar': case 'fechar-veu': fecharCamada(); break;
@@ -1988,7 +2094,7 @@ document.addEventListener('click',function(ev){
     case 'parar-print': if(printCtl) printCtl.abort(); break;
   }
 });
-document.addEventListener('toggle',function(ev){ var d=ev.target; if(d && d.classList && d.classList.contains('cxv')) S.cxAbertas[d.dataset.cx]=d.open; },true);
+document.addEventListener('toggle',function(ev){ var d=ev.target; if(!d || d.tagName!=='DETAILS') return; if(d.open) d.classList.add('abriu'); if(d.classList.contains('cxv')) S.cxAbertas[d.dataset.cx]=d.open; },true);
 document.addEventListener('keydown',function(ev){
   if(ev.key==='Escape' && document.getElementById('camada').innerHTML){ fecharCamada(); }
   if((ev.key==='Enter'||ev.key===' ') && ev.target.classList && ev.target.classList.contains('lc')){ ev.preventDefault(); ev.target.click(); }
