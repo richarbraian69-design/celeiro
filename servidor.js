@@ -439,6 +439,14 @@ jarvis.get('/contexto', rota((req, res) => {
   const e = estadoCeleiro();
   res.json({ hoje: hojeNoFuso(), modo: e.cfg.modo || 'real', caixinhas: e.caixinhas.map(c => c.nome), reservas: e.fundos.map(f => f.nome), formas: ['credito', 'debito', 'pix', 'boleto', 'dinheiro'] });
 }));
+jarvis.get('/clientes', rota((req, res) => {
+  // Só leitura: clientes ativos da Crown com valor, dia de pagamento e situação no mês (para a cobrança mensal).
+  const hoje = hojeNoFuso(), ym = /^\d{4}-\d{2}$/.test(req.query.mes || '') ? req.query.mes : ymDe(hoje);
+  const receb = (db.docs['recebimentos/' + ym] || {}).d || { itens: {} };
+  res.json({ hoje, mes: ym, clientes: colecao('clientes').filter(c => c.ativo !== false)
+    .map(c => ({ nome: c.nome, valor: r2(num(c.valor)), dia: (parseInt(String(c.dia || '').replace(/\D/g, ''), 10) || null), tipo: c.tipo || null, grupo: c.grupo || null, situacao: (receb.itens || {})[c.id] || 'pendente' }))
+    .sort((a, b) => (a.dia || 99) - (b.dia || 99) || String(a.nome).localeCompare(String(b.nome))) });
+}));
 jarvis.get('/resumo', rota((req, res) => {
   const e = estadoCeleiro(), hoje = hojeNoFuso(), ym = /^\d{4}-\d{2}$/.test(req.query.mes || '') ? req.query.mes : ymDe(hoje);
   const caixinhas = e.caixinhas.map(cx => { const p = e.prevCx(cx), g = e.gastoCx(cx, ym); return { nome: cx.nome, previsto: r2(p), gasto: r2(g), restante: r2(p - g), passou: p > 0 && g > p }; });
