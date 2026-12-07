@@ -860,6 +860,12 @@ details.abriu[open] > :not(summary){animation:sobe .28s var(--mola) both}
 .print-zona.lendo{position:relative;border-color:transparent}
 .print-zona.lendo::before{content:"";position:absolute;inset:-2px;border-radius:16px;padding:2px;pointer-events:none;background:conic-gradient(from var(--giro),transparent 0 52%,var(--laranja) 78%,#fff 93%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:giro 1.7s linear infinite}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.ct-acoes{display:flex;align-items:center;gap:4px}
+.ct-lancar{width:30px;height:30px;color:var(--tx3)}
+.ct-lancar svg{width:16px;height:16px}
+.ct-lancar:hover{color:#fff}
+.ct.ok .link{font-size:12.5px;color:var(--tx3)}
+@media (max-width:640px){.ct .ct-acoes{grid-column:3;grid-row:2;justify-self:end;margin-top:2px}}
 </style>
 
 <div class="entrada" id="entrada"><div class="ent-centro"><div class="ent-arte" id="ent-arte"></div><p class="ent-sub">Abrindo o celeiro…</p></div></div>
@@ -1342,12 +1348,14 @@ function vInicio(){
       '<p class="cx-sub'+(g>lim?' alerta':'')+'">'+(g>lim?'Passou '+brl0(g-lim)+' do limite da semana':'Sobram '+brl0(lim-g)+' até domingo')+'</p></div>';
   }).join('');
   var caixas=(cfg().caixinhas||[]).map(function(cx){ return linhaCx(cx); }).join('');
-  var cts=contasDoMes(S.mes), ctPend=cts.filter(function(c){return !c.lanc;}), ctPagas=cts.filter(function(c){return c.lanc;});
+  var cts=contasDoMes(S.mes), ctPend=cts.filter(function(c){return !c.lanc && !c.marca;}), ctPagas=cts.filter(function(c){return c.lanc || c.marca;});
   var painelContas = !cts.length ? '' : '<section class="secao"><div class="secao-topo"><p class="rot">Contas de '+nomeMesCurto(S.mes)+' · '+ctPagas.length+' de '+cts.length+' pagas'+(ctPend.length?' · faltam '+brl0(soma(ctPend,function(c){return valorItem(c.it);})):'')+'</p>'+
-      (ctPend.length>1?'<button class="link" data-act="lancar-fixas">Marcar todas como pagas</button>':'')+'</div><div class="painel contas-mes">'+
-    ctPend.map(function(c){ return '<div class="ct"><span class="ponto" style="--t:'+esc(c.cx.cor)+'"></span><div class="ct-nome"><b>'+esc(c.it.nome)+'</b><small>'+esc(c.cx.nome)+'</small></div><span class="ct-val">'+brl(valorItem(c.it))+'</span><button class="btn btn-claro btn-p" data-act="pagar-conta" data-cx="'+esc(c.cx.id)+'" data-it="'+esc(c.it.id)+'">Paguei</button></div>'; }).join('')+
+      (ctPend.length>1?'<button class="link" data-act="marcar-todas">Marcar todas como pagas</button>':'')+'</div><div class="painel contas-mes">'+
+    ctPend.map(function(c){ return '<div class="ct"><span class="ponto" style="--t:'+esc(c.cx.cor)+'"></span><div class="ct-nome"><b>'+esc(c.it.nome)+'</b><small>'+esc(c.cx.nome)+'</small></div><span class="ct-val">'+brl(valorItem(c.it))+'</span><span class="ct-acoes"><button class="btn btn-claro btn-p" data-act="marcar-conta" data-it="'+esc(c.it.id)+'" title="Marca como paga. Não lança valor nenhum.">Paguei</button><button class="icone-btn ct-lancar" data-act="pagar-conta" data-cx="'+esc(c.cx.id)+'" data-it="'+esc(c.it.id)+'" aria-label="Lançar o valor de '+esc(c.it.nome)+' como gasto" title="Lançar o valor como gasto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>'; }).join('')+
     (ctPend.length?'':'<p class="vazio">Todas as contas de '+nomeMesCurto(S.mes)+' estão pagas.</p>')+
-    (ctPagas.length?'<details class="ct-pagas"><summary>Pagas ('+ctPagas.length+')</summary>'+ctPagas.map(function(c){ return '<div class="ct ok"><span class="ct-ok" aria-hidden="true">✓</span><div class="ct-nome"><b>'+esc(c.it.nome)+'</b><small>'+esc(c.cx.nome)+' · '+dataBR(c.lanc.data)+'</small></div><span class="ct-val">'+brl(c.lanc.valor)+'</span></div>'; }).join('')+'</details>':'')+
+    (ctPagas.length?'<details class="ct-pagas"><summary>Pagas ('+ctPagas.length+')</summary>'+ctPagas.map(function(c){ return c.lanc ?
+      '<div class="ct ok"><span class="ct-ok" aria-hidden="true">✓</span><div class="ct-nome"><b>'+esc(c.it.nome)+'</b><small>'+esc(c.cx.nome)+' · lançada em '+dataBR(c.lanc.data)+'</small></div><span class="ct-val">'+brl(c.lanc.valor)+'</span></div>' :
+      '<div class="ct ok"><span class="ct-ok" aria-hidden="true">✓</span><div class="ct-nome"><b>'+esc(c.it.nome)+'</b><small>'+esc(c.cx.nome)+' · marcada em '+dataBR(c.marca.data)+', sem lançar valor</small></div><button class="link" data-act="desmarcar-conta" data-it="'+esc(c.it.id)+'">Desmarcar</button></div>'; }).join('')+'</details>':'')+
     '</div></section>';
   var ult=lancDoMes(S.mes).slice().sort(function(a,b){ return (b.data+(b.criado||'')).localeCompare(a.data+(a.criado||'')); }).slice(0,5);
   return '<div class="conteudo">'+htmlBanner()+lado+'<div class="vista">'+
@@ -1383,10 +1391,21 @@ function formLanc(l, pref){
 }
 /* Conta fixa: quando a caixinha é fixa, o gasto pode ser uma das contas do mês que ainda faltam lançar */
 function ehConta(cx,it){ if(!it || it.paraFundo || !it.id) return false; return it.conta!=null ? !!it.conta : (cx.tipo==='fixa' && formaPadrao(cx,it)!=='credito'); }
+function marcarContas(ids){
+  if(!ids.length) return;
+  var ym=S.mes, agora=new Date().toISOString(), quem=S.usuario?S.usuario.nome:'', criados=[];
+  emSerie(ids,function(id){ return S.db.collection('ajustes').add({tipo:'conta-paga',ref:id+'@'+ym,valor:1,data:hoje(),em:agora,por:quem}).then(function(r){ criados.push(r.id); }); }).then(function(){
+    var nome = ids.length===1 ? ((contasDoMes(ym).filter(function(c){ return c.it.id===ids[0]; })[0]||{it:{nome:'Conta'}}).it.nome) : ids.length+' contas';
+    toast(nome+(ids.length===1?' marcada como paga':' marcadas como pagas'),'Só um lembrete: nenhum valor foi lançado.',false,{rotulo:'Desfazer',fn:function(){ emSerie(criados,function(id){ return S.db.doc('ajustes/'+id)['delete'](); }).then(function(){ toast('Desfeito'); }, falhaDesfazer); }});
+  });
+}
 function lancDaConta(it,ym){ var o=it.id+'@'+ym; return S.lanc.filter(function(l){ return l.origem===o; })[0]||null; }
 /* Todas as contas do mês, de todas as caixinhas, com o lançamento que pagou cada uma (se houver) */
+/* "Paguei" só como lembrete: uma marca em ajustes, sem lançar valor nenhum */
+function marcaDaConta(it,ym){ var o=it.id+'@'+ym; return S.ajustes.filter(function(a){ return a.tipo==='conta-paga' && a.ref===o; })[0]||null; }
+function contaPaga(it,ym){ return !!(lancDaConta(it,ym) || marcaDaConta(it,ym)); }
 function contasDoMes(ym){
-  var r=[]; (cfg().caixinhas||[]).forEach(function(cx){ (cx.itens||[]).forEach(function(it){ if(ehConta(cx,it) && valorItem(it)>0) r.push({cx:cx,it:it,lanc:lancDaConta(it,ym)}); }); });
+  var r=[]; (cfg().caixinhas||[]).forEach(function(cx){ (cx.itens||[]).forEach(function(it){ if(ehConta(cx,it) && valorItem(it)>0) r.push({cx:cx,it:it,lanc:lancDaConta(it,ym),marca:marcaDaConta(it,ym)}); }); });
   return r;
 }
 function contasFixasPendentes(cx,ym,origemAtual){
@@ -1471,7 +1490,7 @@ function vCaixinhas(){
   var lista=cxs.map(function(cx){
     var p=prevCx(cx), g=gastoCx(cx,S.mes), passou=p>0&&g>p, aberto=!!(S.cxAbertas&&S.cxAbertas[cx.id]);
     var itens=(cx.itens||[]).map(function(it){
-      var fundo=it.paraFundo?acharFundo(it.paraFundo):null, feito=ehConta(cx,it) && !!lancDaConta(it,S.mes);
+      var fundo=it.paraFundo?acharFundo(it.paraFundo):null, feito=ehConta(cx,it) && contaPaga(it,S.mes);
       var est = ehConta(cx,it) ? (feito?'<span class="pill ok">pago</span>':'<button class="pill pill-btn" type="button" data-act="pagar-conta" data-cx="'+esc(cx.id)+'" data-it="'+esc(it.id)+'" title="Lançar o pagamento desta conta">a pagar</button>') : '';
       return '<li><div class="cxv-it"><span>'+esc(it.nome)+'</span>'+(it.nota?'<small>'+esc(it.nota)+'</small>':'')+(fundo?'<small>Vai para '+esc(fundo.nome)+' no celeiro</small>':'')+'</div>'+
         '<span class="cxv-forma">'+(fundo?'reserva':esc(FORMAS[formaPadrao(cx,it)]||''))+'</span>'+est+
@@ -1996,6 +2015,14 @@ document.addEventListener('click',function(ev){
     case 'ver': if(S.view!==el.dataset.v) S.animar=true; S.view=el.dataset.v; S.editLanc=null; try{ history.replaceState(null,'','#'+S.view); }catch(e){} render(); window.scrollTo(0,0); break;
     case 'mes': S.mes=addMes(S.mes,Number(el.dataset.n)); S.animar=true; assinarLanc(); assinarReceb(); render(); break;
     case 'novo': abrirNovo(); break;
+    case 'marcar-conta': marcarContas([el.dataset.it]); break;
+    case 'marcar-todas': marcarContas(contasDoMes(S.mes).filter(function(c){ return !c.lanc && !c.marca; }).map(function(c){ return c.it.id; })); break;
+    case 'desmarcar-conta': (function(){
+      var o=el.dataset.it+'@'+S.mes, docs=S.ajustes.filter(function(a){ return a.tipo==='conta-paga' && a.ref===o; }), copia=docs.map(semId);
+      emSerie(docs,function(a){ return S.db.doc('ajustes/'+a.id)['delete'](); }).then(function(){
+        toast('Conta desmarcada','Volta para a lista do que falta pagar.',false,{rotulo:'Desfazer',fn:function(){ emSerie(copia,function(x){ return S.db.collection('ajustes').add(x); }).then(function(){ toast('Desfeito'); }, falhaDesfazer); }});
+      });
+    })(); break;
     case 'pagar-conta': ev.preventDefault(); abrirNovo({cx:el.dataset.cx, it:el.dataset.it, ym:S.mes}); break;
     case 'fechar': case 'fechar-veu': fecharCamada(); break;
     case 'tema': trocarTema(); break;
