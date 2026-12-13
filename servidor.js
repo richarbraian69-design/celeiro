@@ -385,7 +385,8 @@ app.post('/api/importar', exigir, exigirAdmin, rota((req, res) => {
 /* ---------- Porta do JARVIS: o assistente do Mac consulta o mês e lança gastos sem abrir a tela ----------
  * Liga com a variável JARVIS_TOKEN_SHA256 no Railway: a impressão digital (SHA-256, em hex) da chave que
  * fica só no Mac do JARVIS. Sem ela, nada disto existe. Os cálculos repetem as "Regras de cálculo" da tela.
- * De propósito, não apaga nem altera nada: só lê e lança gasto novo (com desfazer pela tela, como sempre). */
+ * Desde 13/12/2026 faz tudo o que a tela faz com os dados (veja "Acesso total" mais abaixo), menos contas,
+ * senhas e importar/exportar. Quem pede a palavra-código para mexer em dinheiro é o lado do JARVIS. */
 const JARVIS_SHA = String(process.env.JARVIS_TOKEN_SHA256 || '').trim().toLowerCase();
 const JARVIS_HASH = /^[0-9a-f]{64}$/.test(JARVIS_SHA) ? Buffer.from(JARVIS_SHA, 'hex') : null;
 function exigirJarvis(req, res, next) {
@@ -453,8 +454,7 @@ jarvis.get('/resumo', rota((req, res) => {
   const semCx = soma(e.lancDoMes(ym).filter(l => !e.acharCx(l.caixinha)), l => l.valor);
   const previsto = soma(caixinhas, c => c.previsto), gasto = soma(caixinhas, c => c.gasto) + semCx;
   const ajustes = colecao('ajustes'), ultimoAj = (tipo, ref) => ajustes.filter(a => a.tipo === tipo && a.ref === ref).sort((a, b) => String(b.em).localeCompare(String(a.em)))[0];
-  const ymAb = e.venctoDe(hoje), ymAnt = addMes(ymAb, -1), ymV = hoje <= ymAnt + '-' + pad(e.vence) ? ymAnt : ymAb, ajF = ultimoAj('fatura', ymV);
-  const fatura = soma(e.lanc.filter(l => l.forma === 'credito' && e.venctoDe(String(l.data)) === ymV), l => l.valor) + (ajF ? num(ajF.diferenca) : 0);
+  const fat = faturaCel(e, cartaoCel(e.cfg).aPagar(hoje));   // a mesma conta da tela (valor informado + compras depois dele)
   const sCasa = ultimoAj('saldo', 'casa');
   const reservas = e.fundos.map(f => ({ nome: f.nome, saldo: r2(e.saldoFundo(f.id)), meta: num(f.meta) || null, mensal: num(f.mensal) || null,
     noMes: r2(soma(e.movs.filter(m => m.fundo === f.id && ymDe(m.data) === ym && m.tipo !== 'ajuste'), m => m.valor)), abaixoDoPiso: !!(f.piso && e.saldoFundo(f.id) < num(f.piso)) }));
@@ -467,7 +467,7 @@ jarvis.get('/resumo', rota((req, res) => {
   (receb.avulsos || []).forEach(a => { fatPrev += num(a.valor); if (a.recebido) fatRec += num(a.valor); });
   res.json({ hoje, mes: ym, previsto: r2(previsto), gasto: r2(gasto), restante: r2(previsto - gasto), semCaixinha: r2(semCx),
     caixinhasPassaram: caixinhas.filter(c => c.passou).map(c => c.nome), caixinhas,
-    fatura: { vencimento: ymV + '-' + pad(e.vence), valor: r2(fatura) },
+    fatura: { vencimento: fat.vencimento, valor: fat.total },
     saldoContaCasa: sCasa ? { valor: r2(num(sCasa.valor)), informadoEm: sCasa.data } : null,
     reservas, guardadoNoMes: r2(soma(reservas, f => f.noMes)), metaGuardar: r2(soma(e.fundos, f => num(f.mensal))),
     crown: { previsto: r2(fatPrev), recebido: r2(fatRec), aReceber: pendentes.sort((a, b) => b.valor - a.valor) },
@@ -494,6 +494,281 @@ jarvis.post('/lancamentos', rota((req, res) => {
   escrever(p, { valor, data, desc, caixinha: cx.id, forma, criado: new Date().toISOString(), por: 'JARVIS' }, 'jarvis');
   const ym = ymDe(data), e2 = estadoCeleiro(), cx2 = e2.acharCx(cx.id), prev = e2.prevCx(cx2), gasto = e2.gastoCx(cx2, ym);
   res.json({ ok: true, lancamento: linhaLanc(Object.assign({ id }, db.docs[p].d), e2), caixinha: { nome: cx.nome, previsto: r2(prev), gasto: r2(gasto), restante: r2(prev - gasto) } });
+}));
+/* ── Acesso total pelo JARVIS (13/12/2026): o mesmo que a tela faz, nos mesmos documentos e do mesmo jeito.
+   Lançamentos (corrigir e apagar), caixinhas e itens, reservas e movimentos, saldos e fatura informados,
+   clientes e recebimentos, contas do mês. Tudo fica gravado com por 'jarvis' (e "JARVIS" no campo por/editadoPor
+   que a tela mostra). Usuários, senhas e importar/exportar continuam só na tela. ── */
+const FORMAS = ['credito', 'debito', 'pix', 'boleto', 'dinheiro'];
+const TIPOS_CLIENTE = ['trafego', 'trafego_post', 'post', 'outro'];
+const STATUS_REC = ['pendente', 'recebido', 'isento'];
+function uidCel() { return crypto.randomBytes(6).toString('base64url').replace(/[-_]/g, 'x').slice(0, 8).toLowerCase(); }
+function textoCel(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
+function dataCel(d) { d = String(d || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Erro('Data no formato AAAA-MM-DD.'); return d; }
+function mesCel(m) { return /^\d{4}-\d{2}$/.test(m || '') ? m : ymDe(hojeNoFuso()); }
+function valorCel(v, nome) { const n = num(v); if (!isFinite(n) || n < 0 || n > 1e7) throw new Erro((nome || 'Valor') + ' inválido.'); return r2(n); }
+function cfgCopia() { const c = (db.docs['config/geral'] || {}).d; if (!c) throw new Erro('O Celeiro ainda não tem orçamento.', 503); return JSON.parse(JSON.stringify(c)); }
+function gravarCfg(c) { escrever('config/geral', c, 'jarvis'); }
+function acharPorNomeCel(lista, nome, oque) {
+  const n = normNome(nome); if (!n) throw new Erro('Diga ' + oque + '.');
+  let l = lista.filter(x => x.id === String(nome) || normNome(x.nome) === n);
+  if (!l.length && n.length >= 3) l = lista.filter(x => normNome(x.nome).includes(n));
+  if (l.length === 1) return l[0];
+  throw new Erro(l.length ? oque + ' "' + nome + '" é ambíguo: ' + l.map(x => x.nome).join(', ') + '.' : oque + ' "' + nome + '" não encontrado. Existem: ' + lista.map(x => x.nome).join(', ') + '.', l.length ? 409 : 404);
+}
+function docOu404(col, id, oque) { const p = caminho(col, id); if (!db.docs[p]) throw new Erro(oque + ' não encontrado.', 404); return p; }
+/* as mesmas contas da tela para a fatura e as contas do mês */
+function diasNoMesCel(ym) { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+function cartaoCel(cfg) {
+  const fecha = num((cfg.cartao || {}).fecha) || 2, vence = num((cfg.cartao || {}).vence) || 9, seguinte = vence <= fecha;
+  const venctoDe = iso => { const p = String(iso).split('-').map(Number), ym = p[0] + '-' + pad(p[1]); const fech = p[2] > Math.min(fecha, diasNoMesCel(ym)) ? addMes(ym, 1) : ym; return seguinte ? addMes(fech, 1) : fech; };
+  const periodo = ymV => { const ymF = seguinte ? addMes(ymV, -1) : ymV, ymI = addMes(ymF, -1); const d = new Date(ymI + '-' + pad(Math.min(fecha, diasNoMesCel(ymI))) + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return [d.toISOString().slice(0, 10), ymF + '-' + pad(Math.min(fecha, diasNoMesCel(ymF)))]; };
+  const aPagar = hoje => { const ab = venctoDe(hoje), ant = addMes(ab, -1); return hoje <= ant + '-' + pad(vence) ? ant : ab; };
+  return { venctoDe, periodo, aPagar, vence };
+}
+function ajustesDe(tipo, ref) { return colecao('ajustes').filter(a => a.tipo === tipo && (ref === undefined || a.ref === ref)).sort((a, b) => String(b.em).localeCompare(String(a.em))); }
+function faturaCel(e, ymV) {
+  const c = cartaoCel(e.cfg), compras = e.lanc.filter(l => l.forma === 'credito' && c.venctoDe(String(l.data)) === ymV), aj = ajustesDe('fatura', ymV)[0];
+  const total = aj ? num(aj.valor) + soma(compras.filter(l => l.data > aj.data), l => l.valor) : soma(compras, l => l.valor);
+  return { vencimento: ymV + '-' + pad(c.vence), periodo: c.periodo(ymV), compras, total: r2(total), informada: aj ? { valor: r2(num(aj.valor)), em: aj.data, por: aj.por || '' } : null };
+}
+function formaPadraoCel(cx, it) { return it.forma || (cx.tipo === 'fixa' ? 'boleto' : 'credito'); }
+function ehContaCel(cx, it) { if (!it || it.paraFundo || !it.id) return false; return it.conta != null ? !!it.conta : (cx.tipo === 'fixa' && formaPadraoCel(cx, it) !== 'credito'); }
+function contasDoMesCel(e, ym) {
+  const marcas = ajustesDe('conta-paga'), r = [];
+  e.caixinhas.forEach(cx => (cx.itens || []).forEach(it => {
+    const v = (e.cfg.modo === 'ideal' && it.ideal != null) ? num(it.ideal) : num(it.valor);
+    if (!ehContaCel(cx, it) || !(v > 0)) return;
+    const o = it.id + '@' + ym, l = e.lanc.find(x => x.origem === o), mk = marcas.find(a => a.ref === o);
+    r.push({ id: it.id, nome: it.nome, caixinha: cx.nome, valor: r2(v), forma: formaPadraoCel(cx, it), lancada: l ? linhaLanc(l, e) : null, marcadaPaga: !!mk, cx, it });
+  }));
+  return r;
+}
+function semInterno(c) { const o = Object.assign({}, c); delete o.cx; delete o.it; return o; }
+
+/* Lançamentos: corrigir e apagar (a tela faz update e delete do mesmo documento) */
+jarvis.patch('/lancamentos/:id', rota((req, res) => {
+  const p = docOu404('lancamentos', req.params.id, 'Lançamento'), b = req.body || {}, e = estadoCeleiro(), antes = JSON.parse(JSON.stringify(db.docs[p].d)), l = JSON.parse(JSON.stringify(antes));
+  const mudou = [];
+  if (b.valor !== undefined) { const v = num(b.valor); if (!(v > 0) || v > 1e6) throw new Erro('Valor do gasto inválido.'); l.valor = v; mudou.push('valor'); }
+  if (b.data !== undefined) { l.data = dataCel(b.data); mudou.push('data'); }
+  if (b.desc !== undefined) { l.desc = textoCel(b.desc, 140); mudou.push('descrição'); }
+  if (b.caixinha !== undefined) { l.caixinha = acharCaixinha(e, b.caixinha).id; mudou.push('caixinha'); }
+  if (b.forma !== undefined) { if (!FORMAS.includes(b.forma)) throw new Erro('Forma: ' + FORMAS.join(', ') + '.'); l.forma = b.forma; mudou.push('forma'); }
+  if (!mudou.length) throw new Erro('Nada para mudar. Campos: valor, data, desc, caixinha, forma.');
+  if (l.origem && b.data !== undefined && ymDe(l.data) !== ymDe(antes.data)) l.origem = String(l.origem).split('@')[0] + '@' + ymDe(l.data);
+  l.editadoPor = 'JARVIS'; l.editadoEm = new Date().toISOString();
+  escrever(p, l, 'jarvis');
+  const e2 = estadoCeleiro();
+  res.json({ ok: true, mudou, antes: linhaLanc(Object.assign({ id: req.params.id }, antes, { valor: num(antes.valor) }), e2), lancamento: linhaLanc(Object.assign({ id: req.params.id }, l, { valor: num(l.valor) }), e2) });
+}));
+jarvis.delete('/lancamentos/:id', rota((req, res) => {
+  const p = docOu404('lancamentos', req.params.id, 'Lançamento'), e = estadoCeleiro(), d = db.docs[p].d;
+  const apagado = linhaLanc(Object.assign({ id: req.params.id }, d, { valor: num(d.valor) }), e);
+  escrever(p, null, 'jarvis');
+  res.json({ ok: true, apagado, dados: d });
+}));
+/* Contas do mês: o que falta pagar, o que já foi lançado; "Paguei" só marca (lembrete, sem valor) e "lançar fixas" lança as que faltam */
+jarvis.get('/contas', rota((req, res) => {
+  const e = estadoCeleiro(), ym = mesCel(req.query.mes), l = contasDoMesCel(e, ym).map(semInterno);
+  res.json({ mes: ym, total: l.length, faltam: l.filter(c => !c.lancada && !c.marcadaPaga).length, contas: l });
+}));
+jarvis.post('/contas/paga', rota((req, res) => {
+  const e = estadoCeleiro(), b = req.body || {}, ym = mesCel(b.mes), cs = contasDoMesCel(e, ym), c = acharPorNomeCel(cs, b.conta, 'Conta');
+  const o = c.id + '@' + ym, marcas = ajustesDe('conta-paga', o);
+  if (b.paga === false) marcas.forEach(a => escrever(caminho('ajustes', a.id), null, 'jarvis'));
+  else if (!marcas.length) escrever(caminho('ajustes', novoId('j')), { tipo: 'conta-paga', ref: o, valor: 1, data: hojeNoFuso(), em: new Date().toISOString(), por: 'JARVIS' }, 'jarvis');
+  res.json({ ok: true, conta: c.nome, mes: ym, marcadaPaga: b.paga !== false, lancada: !!c.lancada });
+}));
+jarvis.post('/contas/lancar-fixas', rota((req, res) => {
+  const e = estadoCeleiro(), b = req.body || {}, ym = mesCel(b.mes), hoje = hojeNoFuso(), dia = ym === ymDe(hoje) ? hoje : ym + '-05', novos = [];
+  contasDoMesCel(e, ym).filter(c => !c.lancada).forEach(c => {
+    const id = novoId('j');
+    escrever(caminho('lancamentos', id), { valor: c.valor, data: dia, desc: c.it.nome, caixinha: c.cx.id, forma: c.forma, origem: c.it.id + '@' + ym, criado: new Date().toISOString(), por: 'JARVIS' }, 'jarvis');
+    novos.push({ id, conta: c.nome, valor: c.valor, caixinha: c.caixinha, forma: c.forma, data: dia });
+  });
+  res.json({ ok: true, mes: ym, lancadas: novos, soma: r2(soma(novos, x => x.valor)) });
+}));
+/* Caixinhas e os itens do previsto (config/geral, como a tela grava) */
+function caixinhaResp(e, cx, ym) {
+  const ideal = e.cfg.modo === 'ideal', p = e.prevCx(cx), g = e.gastoCx(cx, ym);
+  return { id: cx.id, nome: cx.nome, tipo: cx.tipo === 'fixa' ? 'fixa' : 'variavel', semanal: !!cx.semanal, previsto: r2(p), gasto: r2(g), restante: r2(p - g),
+    itens: (cx.itens || []).map(it => ({ id: it.id, nome: it.nome, valor: r2(num(it.valor)), ideal: it.ideal != null ? r2(num(it.ideal)) : null, conta: ehContaCel(cx, it),
+      forma: it.paraFundo ? null : formaPadraoCel(cx, it), reserva: it.paraFundo ? ((e.fundos.find(f => f.id === it.paraFundo) || {}).nome || it.paraFundo) : null, nota: it.nota || '', vale: r2((ideal && it.ideal != null) ? num(it.ideal) : num(it.valor)) })) };
+}
+jarvis.get('/caixinhas', rota((req, res) => {
+  const e = estadoCeleiro(), ym = mesCel(req.query.mes);
+  res.json({ mes: ym, modo: e.cfg.modo || 'minimo', caixinhas: e.caixinhas.map(cx => caixinhaResp(e, cx, ym)) });
+}));
+function camposItem(it, b) {
+  if (b.nome !== undefined) { it.nome = textoCel(b.nome, 80); if (!it.nome) throw new Erro('O item precisa de um nome.'); }
+  if (b.valor !== undefined) it.valor = valorCel(b.valor, 'Valor');
+  if (b.ideal !== undefined) it.ideal = (b.ideal === null || b.ideal === '') ? null : valorCel(b.ideal, 'Valor ideal');
+  if (b.forma !== undefined) { if (!FORMAS.includes(b.forma)) throw new Erro('Forma: ' + FORMAS.join(', ') + '.'); it.forma = b.forma; }
+  if (b.conta !== undefined) it.conta = !!b.conta;
+  if (b.nota !== undefined) it.nota = textoCel(b.nota, 200);
+}
+jarvis.post('/caixinhas', rota((req, res) => {
+  const c = cfgCopia(), b = req.body || {}, nome = textoCel(b.nome, 60);
+  if (!nome) throw new Erro('A caixinha precisa de um nome.');
+  if ((c.caixinhas || []).some(x => normNome(x.nome) === normNome(nome))) throw new Erro('Já existe a caixinha "' + nome + '".', 409);
+  const cores = ['#3b6fd8', '#e5487a', '#2f9e6a', '#d9831f', '#8e6cf0', '#1f9bb5', '#b5651d', '#c0392b'];
+  c.caixinhas = c.caixinhas || [];
+  const cx = { id: uidCel(), nome, tipo: b.tipo === 'fixa' ? 'fixa' : 'variavel', cor: cores[c.caixinhas.length % cores.length], itens: [{ id: uidCel(), nome: textoCel(b.item, 80) || 'Valor do mês', valor: valorCel(b.valor || 0) }] };
+  c.caixinhas.push(cx); gravarCfg(c);
+  const e = estadoCeleiro(); res.json({ ok: true, caixinha: caixinhaResp(e, e.acharCx(cx.id), ymDe(hojeNoFuso())) });
+}));
+jarvis.patch('/caixinhas/:cx', rota((req, res) => {
+  const c = cfgCopia(), b = req.body || {}, cx = acharPorNomeCel(c.caixinhas || [], req.params.cx, 'Caixinha');
+  if (b.nome !== undefined) { cx.nome = textoCel(b.nome, 60); if (!cx.nome) throw new Erro('A caixinha precisa de um nome.'); }
+  if (b.tipo !== undefined) cx.tipo = b.tipo === 'fixa' ? 'fixa' : 'variavel';
+  if (b.semanal !== undefined) cx.semanal = !!b.semanal;
+  gravarCfg(c);
+  const e = estadoCeleiro(); res.json({ ok: true, caixinha: caixinhaResp(e, e.acharCx(cx.id), ymDe(hojeNoFuso())) });
+}));
+jarvis.delete('/caixinhas/:cx', rota((req, res) => {
+  const c = cfgCopia(), cx = acharPorNomeCel(c.caixinhas || [], req.params.cx, 'Caixinha'), n = colecao('lancamentos').filter(l => l.caixinha === cx.id).length;
+  c.caixinhas = c.caixinhas.filter(x => x.id !== cx.id); gravarCfg(c);
+  res.json({ ok: true, apagada: cx.nome, gastosSemCaixinha: n, dados: cx });
+}));
+jarvis.post('/caixinhas/:cx/itens', rota((req, res) => {
+  const c = cfgCopia(), b = req.body || {}, cx = acharPorNomeCel(c.caixinhas || [], req.params.cx, 'Caixinha'), it = { id: uidCel(), nome: '', valor: 0 };
+  camposItem(it, Object.assign({ nome: '' }, b)); cx.itens = cx.itens || []; cx.itens.push(it); gravarCfg(c);
+  const e = estadoCeleiro(); res.json({ ok: true, caixinha: caixinhaResp(e, e.acharCx(cx.id), ymDe(hojeNoFuso())) });
+}));
+jarvis.patch('/caixinhas/:cx/itens/:item', rota((req, res) => {
+  const c = cfgCopia(), b = req.body || {}, cx = acharPorNomeCel(c.caixinhas || [], req.params.cx, 'Caixinha'), it = acharPorNomeCel(cx.itens || [], req.params.item, 'Item');
+  const antes = Object.assign({}, it);
+  camposItem(it, b);
+  if (b.nome === undefined && b.valor === undefined && b.ideal === undefined && b.forma === undefined && b.conta === undefined && b.nota === undefined) throw new Erro('Nada para mudar. Campos: nome, valor, ideal, forma, conta, nota.');
+  gravarCfg(c);
+  const e = estadoCeleiro(); res.json({ ok: true, antes, caixinha: caixinhaResp(e, e.acharCx(cx.id), ymDe(hojeNoFuso())) });
+}));
+jarvis.delete('/caixinhas/:cx/itens/:item', rota((req, res) => {
+  const c = cfgCopia(), cx = acharPorNomeCel(c.caixinhas || [], req.params.cx, 'Caixinha'), it = acharPorNomeCel(cx.itens || [], req.params.item, 'Item');
+  cx.itens = cx.itens.filter(x => x.id !== it.id); gravarCfg(c);
+  const e = estadoCeleiro(); res.json({ ok: true, apagado: it, caixinha: caixinhaResp(e, e.acharCx(cx.id), ymDe(hojeNoFuso())) });
+}));
+/* Reservas (fundos do config) e os movimentos delas: depositar, retirar, apagar movimento */
+function reservaResp(e, f, ym) {
+  const movs = e.movs.filter(m => m.fundo === f.id).sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  return { id: f.id, nome: f.nome, saldo: r2(e.saldoFundo(f.id)), meta: num(f.meta) || null, mensal: num(f.mensal) || null, piso: num(f.piso) || null,
+    noMes: r2(soma(movs.filter(m => ymDe(m.data) === ym && m.tipo !== 'ajuste'), m => m.valor)), abaixoDoPiso: !!(f.piso && e.saldoFundo(f.id) < num(f.piso)),
+    movimentos: movs.slice(0, 12).map(m => ({ id: m.id, data: m.data, valor: r2(m.valor), nota: m.nota || '', ajuste: m.tipo === 'ajuste' })) };
+}
+jarvis.get('/reservas', rota((req, res) => {
+  const e = estadoCeleiro(), ym = mesCel(req.query.mes);
+  res.json({ mes: ym, reservas: e.fundos.map(f => reservaResp(e, f, ym)) });
+}));
+jarvis.post('/reservas', rota((req, res) => {
+  const c = cfgCopia(), b = req.body || {}, nome = textoCel(b.nome, 60);
+  if (!nome) throw new Erro('A reserva precisa de um nome.');
+  c.fundos = c.fundos || [];
+  if (c.fundos.some(x => normNome(x.nome) === normNome(nome))) throw new Erro('Já existe a reserva "' + nome + '".', 409);
+  const f = { id: uidCel(), nome, tipo: 'projeto', meta: valorCel(b.meta || 0, 'Meta'), mensal: valorCel(b.mensal || 0, 'Valor por mês') };
+  c.fundos.push(f); gravarCfg(c);
+  const e = estadoCeleiro(); res.json({ ok: true, reserva: reservaResp(e, f, ymDe(hojeNoFuso())) });
+}));
+jarvis.patch('/reservas/:fundo', rota((req, res) => {
+  const c = cfgCopia(), b = req.body || {}, f = acharPorNomeCel(c.fundos || [], req.params.fundo, 'Reserva');
+  if (b.nome !== undefined) { f.nome = textoCel(b.nome, 60); if (!f.nome) throw new Erro('A reserva precisa de um nome.'); }
+  ['meta', 'mensal', 'piso'].forEach(k => { if (b[k] !== undefined) f[k] = valorCel(b[k] || 0, k); });
+  gravarCfg(c);
+  const e = estadoCeleiro(); res.json({ ok: true, reserva: reservaResp(e, e.fundos.find(x => x.id === f.id), ymDe(hojeNoFuso())) });
+}));
+jarvis.post('/reservas/:fundo/movimentos', rota((req, res) => {
+  const e = estadoCeleiro(), b = req.body || {}, f = acharPorNomeCel(e.fundos, req.params.fundo, 'Reserva'), v = num(b.valor);
+  if (!v || Math.abs(v) > 1e7) throw new Erro('Valor inválido: positivo deposita, negativo retira.');
+  if (v < 0 && -v > e.saldoFundo(f.id) + 0.001) throw new Erro('Não há esse valor em ' + f.nome + ' (saldo ' + r2(e.saldoFundo(f.id)) + ').');
+  escrever(caminho('movimentos', novoId('j')), { fundo: f.id, valor: r2(v), data: b.data ? dataCel(b.data) : hojeNoFuso(), nota: textoCel(b.nota, 140), por: 'JARVIS' }, 'jarvis');
+  const e2 = estadoCeleiro(); res.json({ ok: true, reserva: reservaResp(e2, f, ymDe(hojeNoFuso())) });
+}));
+jarvis.delete('/movimentos/:id', rota((req, res) => {
+  const p = docOu404('movimentos', req.params.id, 'Movimento'), d = db.docs[p].d;
+  escrever(p, null, 'jarvis');
+  res.json({ ok: true, apagado: Object.assign({ id: req.params.id }, d) });
+}));
+/* Saldos, fatura informada, custos e pró-labore: a tela guarda um "ajuste" novo a cada vez (o mais recente vale) */
+jarvis.get('/saldos', rota((req, res) => {
+  const hoje = hojeNoFuso(), ult = (t, r) => { const a = ajustesDe(t, r)[0]; return a ? { valor: r2(num(a.valor)), data: a.data, por: a.por || '', id: a.id } : null; };
+  res.json({ hoje, casa: ult('saldo', 'casa'), crown: ult('saldo', 'crown'), custosDoMes: ult('custos', ymDe(hoje)), proLaboreRecebido: !!((ajustesDe('prolabore', ymDe(hoje))[0] || {}).valor === 1) });
+}));
+jarvis.post('/saldos', rota((req, res) => {
+  const b = req.body || {}, hoje = hojeNoFuso(), em = new Date().toISOString(), tipo = String(b.tipo || 'saldo');
+  let doc;
+  if (tipo === 'saldo') {
+    const ref = b.ref === 'crown' ? 'crown' : b.ref === 'casa' ? 'casa' : null; if (!ref) throw new Erro('Saldo de quê? ref: casa ou crown.');
+    let valor;
+    if (b.confirmar) { const u = ajustesDe('saldo', ref)[0]; if (!u) throw new Erro('Ainda não há saldo da ' + ref + ' para confirmar.', 404); valor = num(u.valor); }
+    else { valor = num(b.valor); if (!isFinite(valor) || Math.abs(valor) > 1e8) throw new Erro('Valor inválido.'); }
+    doc = { tipo: 'saldo', ref, valor: r2(valor), data: hoje, em, por: 'JARVIS' };
+  } else if (tipo === 'fatura') {
+    const e = estadoCeleiro(), c = cartaoCel(e.cfg), ymV = /^\d{4}-\d{2}$/.test(b.ref || '') ? b.ref : c.aPagar(hoje), valor = valorCel(b.valor, 'Valor da fatura');
+    const compras = soma(e.lanc.filter(l => l.forma === 'credito' && c.venctoDe(String(l.data)) === ymV), l => l.valor);
+    doc = { tipo: 'fatura', ref: ymV, valor, diferenca: r2(valor - compras), data: hoje, em, por: 'JARVIS' };
+  } else if (tipo === 'custos') doc = { tipo: 'custos', ref: ymDe(hoje), valor: valorCel(b.valor, 'Custos'), data: hoje, em, por: 'JARVIS' };
+  else if (tipo === 'prolabore') doc = { tipo: 'prolabore', ref: ymDe(hoje), valor: b.recebido === false || b.valor === 0 ? 0 : 1, data: hoje, em, por: 'JARVIS' };
+  else throw new Erro('Tipo: saldo, fatura, custos ou prolabore.');
+  const id = novoId('j'); escrever(caminho('ajustes', id), doc, 'jarvis');
+  res.json({ ok: true, ajuste: Object.assign({ id }, doc) });
+}));
+jarvis.delete('/ajustes/:id', rota((req, res) => {
+  const p = docOu404('ajustes', req.params.id, 'Ajuste'), d = db.docs[p].d;
+  escrever(p, null, 'jarvis');
+  res.json({ ok: true, apagado: Object.assign({ id: req.params.id }, d) });
+}));
+jarvis.get('/fatura', rota((req, res) => {
+  const e = estadoCeleiro(), c = cartaoCel(e.cfg), ymV = /^\d{4}-\d{2}$/.test(req.query.vencimento || '') ? req.query.vencimento : c.aPagar(hojeNoFuso()), f = faturaCel(e, ymV);
+  res.json(Object.assign({}, f, { compras: f.compras.sort((a, b) => String(b.data).localeCompare(String(a.data))).map(l => linhaLanc(l, e)), somaCompras: r2(soma(f.compras, l => l.valor)),
+    proxima: faturaCel(e, addMes(ymV, 1)).total }));
+}));
+/* Clientes da Crown e os recebimentos do mês (recebimentos/AAAA-MM, como a tela grava) */
+function clienteDoc(nome, todos) { const l = colecao('clientes').filter(c => todos || c.ativo !== false); return acharPorNomeCel(l, nome, 'Cliente'); }
+function recebDoMes(ym) { const r = JSON.parse(JSON.stringify((db.docs['recebimentos/' + ym] || {}).d || {})); r.itens = r.itens || {}; r.avulsos = r.avulsos || []; return r; }
+jarvis.post('/clientes', rota((req, res) => {
+  const b = req.body || {}, nome = textoCel(b.nome, 80); if (!nome) throw new Erro('O cliente precisa de um nome.');
+  const tipo = TIPOS_CLIENTE.includes(b.tipo) ? b.tipo : 'trafego', dia = parseInt(String(b.dia || '').replace(/\D/g, ''), 10);
+  const id = novoId('j'), d = { nome, valor: valorCel(b.valor || 0), dia: dia >= 1 && dia <= 31 ? dia : null, tipo, grupo: tipo === 'outro' ? 'outros' : 'agencia', ativo: true, por: 'JARVIS' };
+  escrever(caminho('clientes', id), d, 'jarvis');
+  res.json({ ok: true, cliente: Object.assign({ id }, d) });
+}));
+jarvis.patch('/clientes/:cliente', rota((req, res) => {
+  const b = req.body || {}, c = clienteDoc(req.params.cliente, true), p = caminho('clientes', c.id), d = JSON.parse(JSON.stringify(db.docs[p].d)), antes = Object.assign({}, d);
+  if (b.nome !== undefined) { d.nome = textoCel(b.nome, 80); if (!d.nome) throw new Erro('O cliente precisa de um nome.'); }
+  if (b.valor !== undefined) d.valor = valorCel(b.valor);
+  if (b.dia !== undefined) { const n = parseInt(String(b.dia || '').replace(/\D/g, ''), 10); d.dia = n >= 1 && n <= 31 ? n : null; }
+  if (b.tipo !== undefined) { if (!TIPOS_CLIENTE.includes(b.tipo)) throw new Erro('Tipo: ' + TIPOS_CLIENTE.join(', ') + '.'); d.tipo = b.tipo; d.grupo = b.tipo === 'outro' ? 'outros' : 'agencia'; }
+  if (b.ativo !== undefined) d.ativo = !!b.ativo;
+  escrever(p, d, 'jarvis');
+  res.json({ ok: true, antes, cliente: Object.assign({ id: c.id }, d) });
+}));
+jarvis.post('/recebimentos', rota((req, res) => {
+  const b = req.body || {}, ym = mesCel(b.mes), rb = recebDoMes(ym), agora = new Date().toISOString();
+  if (b.cliente) {
+    const c = clienteDoc(b.cliente, true), st = String(b.situacao || 'recebido');
+    if (!STATUS_REC.includes(st)) throw new Erro('Situação: ' + STATUS_REC.join(', ') + '.');
+    rb.itens[c.id] = st; rb.quando = rb.quando || {};
+    if (st === 'recebido') rb.quando[c.id] = agora; else delete rb.quando[c.id];
+    escrever('recebimentos/' + ym, rb, 'jarvis');
+    return res.json({ ok: true, mes: ym, cliente: c.nome, situacao: st });
+  }
+  if (b.avulso !== undefined) {   // entrada avulsa: criar (desc + valor), marcar recebida ou apagar
+    const i = rb.avulsos.findIndex(a => a.id === String(b.avulso) || normNome(a.desc) === normNome(b.avulso));
+    if (b.apagar) { if (i < 0) throw new Erro('Entrada avulsa não encontrada.', 404); const a = rb.avulsos.splice(i, 1)[0]; escrever('recebimentos/' + ym, rb, 'jarvis'); return res.json({ ok: true, mes: ym, apagado: a }); }
+    let a = rb.avulsos[i];
+    if (!a) { if (b.valor === undefined) throw new Erro('Entrada avulsa nova precisa de valor.'); a = { id: uidCel(), desc: textoCel(b.avulso, 120), valor: valorCel(b.valor), recebido: false }; rb.avulsos.push(a); }
+    else if (b.valor !== undefined) a.valor = valorCel(b.valor);
+    if (b.recebido !== undefined) { a.recebido = !!b.recebido; if (a.recebido) a.em = agora; else delete a.em; }
+    escrever('recebimentos/' + ym, rb, 'jarvis');
+    return res.json({ ok: true, mes: ym, avulso: a });
+  }
+  throw new Erro('Diga o cliente (com situacao) ou a entrada avulsa.');
+}));
+jarvis.get('/recebimentos', rota((req, res) => {
+  const ym = mesCel(req.query.mes), rb = recebDoMes(ym);
+  const cs = colecao('clientes').map(c => ({ id: c.id, nome: c.nome, valor: r2(num(c.valor)), dia: c.dia || null, tipo: c.tipo || null, ativo: c.ativo !== false, situacao: rb.itens[c.id] || 'pendente', recebidoEm: (rb.quando || {})[c.id] || null }))
+    .sort((a, b) => (b.ativo - a.ativo) || (a.dia || 99) - (b.dia || 99) || String(a.nome).localeCompare(String(b.nome)));
+  res.json({ mes: ym, clientes: cs, avulsos: rb.avulsos });
 }));
 app.use('/api/jarvis', jarvis);
 

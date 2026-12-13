@@ -104,9 +104,16 @@ Depois abra <http://localhost:3000>.
 
 ## Porta do JARVIS (assistente do Mac)
 
-O JARVIS consulta o mês e lança gastos direto pelo servidor, nas rotas `/api/jarvis/...`, sem abrir a tela.
+O JARVIS faz pelo servidor tudo o que a tela faz com os dados, nas rotas `/api/jarvis/...`, sem abrir a tela (desde 13/12/2026).
 
 - A chave fica só no `.env` do JARVIS, como `CELEIRO_TOKEN`. No Railway vai apenas a impressão digital dela, na variável `JARVIS_TOKEN_SHA256` (SHA-256 em hex; no Mac: `printf %s "CHAVE" | shasum -a 256`). Sem a variável, as rotas não existem.
-- Ele lê o resumo do mês (caixinhas, fatura, reservas, faturamento da Crown) e os lançamentos, e pode lançar um gasto novo. Não apaga nem altera nada.
-- O que ele lança aparece com "por: JARVIS" e pode ser desfeito ou apagado pela tela, como qualquer lançamento.
+- Ler: `GET /contexto`, `/resumo`, `/lancamentos`, `/clientes`, `/caixinhas`, `/reservas`, `/contas` (contas do mês), `/fatura`, `/saldos`, `/recebimentos` (todos os clientes, inclusive encerrados, e as entradas avulsas).
+- Lançamentos: lançar (`POST /lancamentos`), corrigir (`PATCH /lancamentos/:id`) e apagar (`DELETE /lancamentos/:id`).
+- Contas do mês: marcar ou desmarcar "Paguei" (`POST /contas/paga`, só lembrete, sem valor) e lançar as que faltam (`POST /contas/lancar-fixas`, como o botão da tela).
+- Caixinhas: criar, renomear, mudar tipo e limite semanal, apagar (`/caixinhas`, `/caixinhas/:nome`) e os itens do previsto (`/caixinhas/:nome/itens[/:item]`: valor, ideal, forma, conta do mês, nota).
+- Reservas: criar, mudar nome, meta, por mês e piso (`/reservas[/:nome]`), depositar ou retirar (`POST /reservas/:nome/movimentos`, valor negativo retira) e apagar movimento (`DELETE /movimentos/:id`).
+- Saldos e fatura: `POST /saldos` guarda um ajuste novo como a tela (saldo da casa ou da Crown, com `confirmar` para "continua igual hoje"; fatura informada; custos do mês; pró-labore) e `DELETE /ajustes/:id` apaga um ajuste.
+- Clientes e recebimentos: cadastrar e editar cliente (`/clientes[/:nome]`: valor, dia, tipo, nome, ativo/encerrado) e marcar a situação no mês ou as entradas avulsas (`POST /recebimentos`).
+- Caixinhas, itens, reservas e clientes aceitam o nome (ou o id) no caminho. Contas de acesso, senhas e importar/exportar continuam só na tela.
+- Tudo o que ele grava fica com `por: jarvis` no registro e "JARVIS" no campo por/editadoPor que a tela mostra; dá para desfazer pela tela como qualquer mudança. Quem exige a palavra-código para mexer em dinheiro é o lado do JARVIS (`celeiro.py`).
 - Para desligar, apague a variável `JARVIS_TOKEN_SHA256`.
