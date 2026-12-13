@@ -201,30 +201,35 @@ function exigir(req, res, next) { const u = usuarioDe(req); if (!u) return res.s
 function exigirAdmin(req, res, next) { if (!req.u.admin) return res.status(403).json({ erro: 'Só o administrador pode fazer isso.' }); next(); }
 const rota = fn => (req, res) => Promise.resolve().then(() => fn(req, res)).catch(e => { if (!(e instanceof Erro)) console.error(e); res.status(e.status || 500).json({ erro: e instanceof Erro ? e.message : 'Erro no servidor.' }); });
 
-/* Leitura de prints (antes do leitor de JSON comum, que tem limite menor) */
+/* Leitura de prints (antes do leitor de JSON comum, que tem limite menor).
+   O site manda UM print por vez (em pedaços, se for comprido). O modelo transcreve TODAS as linhas de movimentação,
+   inclusive as que não são gasto, e o filtro é feito aqui: assim ele não pula linha enquanto decide o que ignorar. */
+const TIPOS_LINHA = ['gasto', 'entrada', 'pagamento_fatura', 'estorno', 'saldo_ou_total', 'outro'];
 const FERRAMENTA = {
-  name: 'registrar_gastos',
-  description: 'Registra os gastos encontrados nos prints.',
+  name: 'registrar_linhas',
+  description: 'Registra todas as linhas de movimentação encontradas no print, na ordem em que aparecem.',
   input_schema: {
     type: 'object',
     properties: {
-      gastos: {
+      linhas: {
         type: 'array',
         items: {
           type: 'object',
           properties: {
+            tipo: { type: 'string', enum: TIPOS_LINHA, description: 'gasto = dinheiro que saiu numa compra, conta ou transferência para alguém; entrada = dinheiro que entrou; pagamento_fatura = pagamento da fatura do cartão; estorno = devolução; saldo_ou_total = linha de saldo, total ou subtotal; outro = qualquer outra linha com valor' },
             data: { type: 'string', description: 'AAAA-MM-DD' },
             descricao: { type: 'string', description: 'Curta, como aparece no print' },
             valor: { type: 'number', description: 'Valor positivo em reais' },
             forma: { type: 'string', enum: ['credito', 'debito', 'pix', 'boleto', 'dinheiro'] },
-            caixinha: { type: ['string', 'null'], description: 'Id da caixinha mais provável, ou null se houver dúvida' },
-            duvida: { type: 'string', description: 'Se caixinha for null, uma pergunta curta para o dono; senão vazio' }
+            caixinha: { type: ['string', 'null'], description: 'Só para gasto: id da caixinha mais provável, ou null se houver dúvida' },
+            duvida: { type: 'string', description: 'Só para gasto com caixinha null: uma pergunta curta para o dono; senão vazio' }
           },
-          required: ['data', 'descricao', 'valor', 'forma', 'caixinha', 'duvida']
+          required: ['tipo', 'data', 'descricao', 'valor', 'forma', 'caixinha', 'duvida']
         }
-      }
+      },
+      total_de_linhas_visiveis: { type: 'integer', description: 'Quantas linhas com valor em dinheiro aparecem no print ao todo (contando todas, de todos os pedaços, sem contar a sobreposição duas vezes)' }
     },
-    required: ['gastos']
+    required: ['linhas', 'total_de_linhas_visiveis']
   }
 };
 app.post('/api/ler-print', exigir, express.json({ limit: '30mb' }), rota(async (req, res) => {
@@ -236,14 +241,17 @@ app.post('/api/ler-print', exigir, express.json({ limit: '30mb' }), rota(async (
     return { type: 'image', source: { type: 'base64', media_type: i.tipo, data: i.dados } };
   });
   const caixinhas = String(req.body.caixinhas || '').slice(0, 6000);
+  const pedacos = imgs.length > 1;
   conteudo.push({ type: 'text', text:
-    'Estas imagens são prints de gastos de uma família brasileira (extrato do banco, app do cartão, nota fiscal ou comprovante). Hoje é ' + hojeNoFuso() + '.\n' +
-    'As imagens podem ser pedaços consecutivos de um mesmo print comprido, com uma pequena sobreposição entre um pedaço e o seguinte: não repita o mesmo gasto.\n' +
-    'Liste cada gasto visível. Ignore entradas de dinheiro, pagamentos de fatura, estornos e saldos.\n' +
-    'Se a imagem for um cupom ou nota fiscal de uma única compra (lista de produtos com "Valor a Pagar" ou "Total"), registre UM gasto só: o valor total pago (depois dos descontos; nunca o "valor pago" em dinheiro antes do troco), a data do cupom, o nome da loja como descrição e a forma de pagamento escrita no cupom. Não registre os produtos um por um. Cupons diferentes são gastos diferentes.\n' +
+    'Este é UM print de movimentações de uma família brasileira (extrato do banco, app do cartão, fatura, nota fiscal ou comprovante). Hoje é ' + hojeNoFuso() + '.\n' +
+    (pedacos ? 'O print é comprido e veio em ' + imgs.length + ' pedaços, na ordem, de cima para baixo. Cada pedaço repete uns 80 px do fim do anterior: a linha que aparece cortada ou repetida nessa faixa é a mesma linha, conte uma vez só.\n' : '') +
+    'Transcreva TODAS as linhas que têm valor em dinheiro, de cima para baixo, sem pular nenhuma, e diga o tipo de cada uma (gasto, entrada, pagamento_fatura, estorno, saldo_ou_total, outro). Não filtre nada: quem decide o que lançar é o sistema.\n' +
+    'Duas linhas iguais (mesmo dia, mesma loja, mesmo valor) são duas compras: registre as duas. Compra parcelada aparece com o valor da parcela que está no print.\n' +
+    'Se a imagem for um cupom ou nota fiscal de uma única compra (lista de produtos com "Valor a Pagar" ou "Total"), registre UMA linha de gasto: o valor total pago (depois dos descontos; nunca o valor entregue em dinheiro antes do troco), a data do cupom, o nome da loja e a forma de pagamento escrita no cupom. Os produtos e subtotais não viram linhas.\n' +
     'Caixinhas disponíveis (id: nome e o que entra nela):\n' + caixinhas + '\n\n' +
-    'Para cada gasto: data (se o ano não aparecer, use o mais provável perto de hoje), descrição curta, valor positivo, forma de pagamento (se não der para saber, "credito"), a caixinha mais provável (ou null se não der para ter certeza) e, quando for null, uma pergunta curta em português para o dono responder, como "A compra na farmácia foi fralda ou remédio?".\n' +
-    'Registre tudo chamando a ferramenta registrar_gastos uma única vez, sem texto antes ou depois.' });
+    'Para cada linha: data (se o ano não aparecer, use o mais provável perto de hoje; se o dia aparece num cabeçalho acima de várias linhas, use esse dia para todas elas), descrição curta, valor positivo, forma de pagamento (se não der para saber, "credito"). Para os gastos: a caixinha mais provável (ou null se não der para ter certeza) e, quando for null, uma pergunta curta em português, como "A compra na farmácia foi fralda ou remédio?".\n' +
+    'Antes de chamar a ferramenta, confira: o número de linhas que você vai mandar é igual ao número de linhas com valor no print? Se faltou alguma, inclua.\n' +
+    'Registre tudo chamando a ferramenta registrar_linhas uma única vez, sem texto antes ou depois.' });
   const ctl = new AbortController(); const tempo = setTimeout(() => ctl.abort(), 170000);
   req.on('close', () => { if (!res.writableEnded) ctl.abort(); });
   let r;
@@ -251,9 +259,9 @@ app.post('/api/ler-print', exigir, express.json({ limit: '30mb' }), rota(async (
     r = await fetch(process.env.CELEIRO_ANTHROPIC_URL || 'https://api.anthropic.com/v1/messages', {
       method: 'POST', signal: ctl.signal,
       headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODELO, max_tokens: 8000, tools: [FERRAMENTA], tool_choice: { type: 'auto' }, messages: [{ role: 'user', content: conteudo }] })
+      body: JSON.stringify({ model: MODELO, max_tokens: 16000, tools: [FERRAMENTA], tool_choice: { type: 'tool', name: 'registrar_linhas' }, messages: [{ role: 'user', content: conteudo }] })
     });
-  } catch (e) { throw new Erro(ctl.signal.aborted ? 'A leitura demorou demais. Tente com menos prints.' : 'Não consegui falar com o Claude agora. Tente de novo.', 502); }
+  } catch (e) { throw new Erro(ctl.signal.aborted ? 'A leitura demorou demais. Tente de novo só com esse print.' : 'Não consegui falar com o Claude agora. Tente de novo.', 502); }
   finally { clearTimeout(tempo); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -264,16 +272,23 @@ app.post('/api/ler-print', exigir, express.json({ limit: '30mb' }), rota(async (
     if (r.status === 404) throw new Erro('O modelo ' + MODELO + ' não está disponível nessa chave. Ajuste ANTHROPIC_MODELO no Railway.', 502);
     throw new Erro('O Claude não conseguiu ler o print agora. Tente de novo.', 502);
   }
-  /* O modelo pode responder chamando a ferramenta (o normal) ou, às vezes, em texto com JSON: aceita os dois */
+  if (j.stop_reason === 'max_tokens') throw new Erro('Esse print tem linhas demais para uma leitura só. Corte em dois prints e mande de novo.', 502);
+  /* O modelo responde chamando a ferramenta; se vier em texto com JSON (formato antigo ou novo), aceita também */
   const uso = (j.content || []).find(b => b.type === 'tool_use');
-  let gastos = uso && uso.input && Array.isArray(uso.input.gastos) ? uso.input.gastos : null;
-  if (!gastos) {
+  let entrada = uso && uso.input ? uso.input : null;
+  if (!entrada) {
     const texto = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
-    const m = texto.match(/\[[\s\S]*\]/) || texto.match(/\{[\s\S]*\}/);
-    try { const v = m ? JSON.parse(m[0]) : null; gastos = Array.isArray(v) ? v : (v && Array.isArray(v.gastos) ? v.gastos : []); } catch (e) { gastos = []; }
-    if (!gastos.length) console.error('[print] resposta sem gastos: ' + texto.slice(0, 300));
+    const m = texto.match(/\{[\s\S]*\}/) || texto.match(/\[[\s\S]*\]/);
+    try { const v = m ? JSON.parse(m[0]) : null; entrada = Array.isArray(v) ? { linhas: v } : (v || {}); } catch (e) { entrada = {}; }
+    if (!entrada.linhas && !entrada.gastos) console.error('[print] resposta sem linhas: ' + texto.slice(0, 300));
   }
-  res.json({ gastos });
+  let linhas = Array.isArray(entrada.linhas) ? entrada.linhas : (Array.isArray(entrada.gastos) ? entrada.gastos.map(g => Object.assign({ tipo: 'gasto' }, g)) : []);
+  linhas = linhas.filter(l => l && Number(l.valor) > 0).map(l => Object.assign({}, l, { tipo: TIPOS_LINHA.includes(l.tipo) ? l.tipo : 'gasto' }));
+  res.json({
+    gastos: linhas.filter(l => l.tipo === 'gasto'),
+    ignorados: linhas.filter(l => l.tipo !== 'gasto'),
+    contadas: Number.isInteger(entrada.total_de_linhas_visiveis) ? entrada.total_de_linhas_visiveis : null
+  });
 }));
 
 app.use('/api', express.json({ limit: '8mb' }));
