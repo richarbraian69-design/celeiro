@@ -956,6 +956,19 @@ details.abriu[open] > :not(summary){animation:sobe .28s var(--mola) both}
   .colunas{height:170px}
 }
 @media (prefers-reduced-motion:reduce){#dica{transition:none}}
+
+.conf{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.conf-bloco{padding:16px 18px;display:grid;gap:8px;align-content:start}
+.conf-bloco+.conf-bloco{border-left:1px solid rgba(255,255,255,.09)}
+.conf-t{margin:0 0 4px;font-size:12px;font-weight:650;color:var(--tx2);text-transform:uppercase;letter-spacing:.06em}
+.conf-bloco>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.conf-bloco small{display:block;color:var(--tx2);font-size:11.5px;font-weight:400}
+.conf-bloco b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.conf-bloco .sub{padding-left:14px;color:var(--tx2);font-size:12.5px}
+.conf-bloco .tot{border-top:1px solid rgba(255,255,255,.09);padding-top:10px;margin-top:2px}
+.conf-bloco .tot b{color:#ff9f0a;font-size:1.05rem}
+.conf-bloco .tot.neg b{color:#ff453a}
+@media (max-width:760px){.conf{grid-template-columns:1fr}.conf-bloco+.conf-bloco{border-left:0;border-top:1px solid rgba(255,255,255,.09)}}
 </style>
 
 <div class="entrada" id="entrada"><div class="ent-centro"><div class="ent-arte" id="ent-arte"></div><p class="ent-sub">Abrindo o celeiro…</p></div></div>
@@ -1429,6 +1442,37 @@ function contarAlertas(){ return (cfg().caixinhas||[]).filter(function(cx){ var 
 
 function progressoFamilia(){ var f=fundos().filter(function(x){return x.tipo==='familia';})[0]; if(!f || !num(f.meta)) return 0; return Math.max(0,Math.min(1,saldoFundo(f.id)/num(f.meta))); }
 
+/* Conferência: o que já consumi, o que realmente sai do caixa e o que sobra depois das faturas */
+function saldoCasaHoje(){
+  var sc=ultimoAjuste('saldo','casa'); if(!sc) return null;
+  var depois=soma(S.lanc.filter(function(l){ return l.forma!=='credito' && l.data>sc.data && l.data<=hoje(); }),function(l){ return l.valor; });
+  return {v:num(sc.valor)-depois, data:sc.data};
+}
+function painelConferencia(){
+  var ym=S.mes, ls=lancDoMes(ym), hj=hoje();
+  var cred=ls.filter(function(l){return l.forma==='credito';}), imed=ls.filter(function(l){return l.forma!=='credito';});
+  var vCred=soma(cred,function(l){return l.valor;}), vImed=soma(imed,function(l){return l.valor;});
+  var porFat={}; cred.forEach(function(l){ var k=venctoDe(l.data); porFat[k]=(porFat[k]||0)+l.valor; });
+  var linhasCred=Object.keys(porFat).sort().map(function(k){ return '<div class="sub"><span>vai para a fatura que vence '+dataBR(dataVencto(k))+'/'+k.slice(0,4)+'</span><b>'+brl(porFat[k])+'</b></div>'; }).join('');
+  var fatMes=faturaTotal(ym), saiCaixa=vImed+fatMes;
+  var ymF=ymFaturaAPagar(), ymA=venctoDe(hj), fats=[ymF]; if(ymA!==ymF) fats.push(ymA);
+  var tFat=0, linhasFat=fats.map(function(k,i){ var v=faturaTotal(k); tFat+=v; var fech=(k===ymF && ymF!==ymA); return '<div><span>Fatura '+(fech?'fechada, a pagar':'aberta')+' <small>vence '+dataBR(dataVencto(k))+'/'+k.slice(0,4)+'</small></span><b>'+brl(v)+'</b></div>'; }).join('');
+  var sc=saldoCasaHoje(), sk=ultimoAjuste('saldo','crown'), skv=sk?num(sk.valor):null;
+  var saldos=(sc?sc.v:0)+(skv||0), livre=saldos-tFat;
+  return '<section class="secao"><div class="secao-topo"><p class="rot">Conferência de '+nomeMesCurto(ym)+'</p></div><div class="painel conf">'+
+    '<div class="conf-bloco"><p class="conf-t">O que você gastou em '+nomeMesCurto(ym)+'</p>'+
+      '<div class="tot"><span>Consumido no mês</span><b>'+brl(vCred+vImed)+'</b></div>'+
+      '<div><span>Já saiu da conta <small>débito, Pix, boleto, dinheiro</small></span><b>'+brl(vImed)+'</b></div>'+
+      '<div><span>No crédito <small>consumido agora, pago depois</small></span><b>'+brl(vCred)+'</b></div>'+linhasCred+
+      '<div class="tot"><span>Sai do caixa em '+nomeMesCurto(ym)+' <small>o que saiu + a fatura que vence neste mês ('+dataBR(dataVencto(ym))+')</small></span><b>'+brl(saiCaixa)+'</b></div></div>'+
+    '<div class="conf-bloco"><p class="conf-t">Para ver se a conta bate</p>'+linhasFat+
+      '<div><span>Saldo da casa <small>'+(sc?'informado em '+dataBR(sc.data)+', menos gastos fora do crédito depois':'ainda não informado')+'</small></span><b>'+(sc?brl(sc.v):'—')+'</b></div>'+
+      '<div><span>Saldo da Crown <small>'+(sk?'informado em '+dataBR(sk.data):'ainda não informado')+'</small></span><b>'+(sk?brl(skv):'—')+'</b></div>'+
+      '<div><span>Custos pessoais previstos em '+nomeMesCurto(ym)+'</span><b>'+brl(prevTotal())+'</b></div>'+
+      '<div><span>Custos da empresa por mês</span><b>'+brl(custoEmpresa())+'</b></div>'+
+      '<div class="tot'+(livre<0?' neg':'')+'"><span>Livre depois das faturas <small>saldos menos o que já está no cartão</small></span><b>'+brl(livre)+'</b></div></div>'+
+    '</div></section>';
+}
 /* ---------- Vista: Início ---------- */
 function vInicio(){
   var prev=prevTotal(), gasto=gastoTotal(S.mes), fat=faturamento();
@@ -1474,6 +1518,7 @@ function vInicio(){
   var ult=lancDoMes(S.mes).slice().sort(function(a,b){ return (b.data+(b.criado||'')).localeCompare(a.data+(a.criado||'')); }).slice(0,5);
   return '<div class="conteudo">'+lado+'<div class="vista">'+
     (semanais.length && S.mes===ymHoje ? '<section class="secao"><div class="secao-topo"><p class="rot">Esta semana · '+dataBR(seg)+' a '+dataBR(dom)+'</p></div><div class="painel">'+semana+'</div></section>':'')+
+    painelConferencia()+
     painelContas+
     '<section class="secao"><div class="secao-topo"><p class="rot">Caixinhas de '+nomeMesCurto(S.mes)+'</p><button class="link" data-act="ver" data-v="caixinhas">Abrir orçamento</button></div><div class="painel">'+(caixas||'<p class="vazio">Nenhuma caixinha criada.</p>')+'</div></section>'+
     '<section class="secao"><div class="secao-topo"><p class="rot">Últimos lançamentos</p><button class="link" data-act="ver" data-v="lancamentos">Ver todos</button></div><div class="painel">'+(ult.length?ult.map(linhaLanc).join(''):'<p class="vazio"><em>Nada lançado em '+nomeMesCurto(S.mes)+'.</em> Anote cada gasto no dia em que acontece, mesmo no crédito. Assim a fatura deixa de ser surpresa.</p>')+'</div></section>'+
