@@ -1443,10 +1443,26 @@ function contarAlertas(){ return (cfg().caixinhas||[]).filter(function(cx){ var 
 function progressoFamilia(){ var f=fundos().filter(function(x){return x.tipo==='familia';})[0]; if(!f || !num(f.meta)) return 0; return Math.max(0,Math.min(1,saldoFundo(f.id)/num(f.meta))); }
 
 /* Conferência: o que já consumi, o que realmente sai do caixa e o que sobra depois das faturas */
+/* Saldo informado, corrigido pelo que aconteceu depois dele (mesmas regras da projeção) */
+function plDepoisDe(aj){
+  var refs={}; S.ajustes.forEach(function(a){ if(a.tipo==='prolabore') refs[a.ref]=1; });
+  return Object.keys(refs).filter(function(r){ var a=ultimoAjuste('prolabore',r); return a.valor===1 && String(a.em||a.data)>String(aj.em||aj.data); }).length*proLabore();
+}
+function depositosDepoisDe(aj,daCrown){
+  return soma(S.movs.filter(function(m){ var f=acharFundo(m.fundo); return m.tipo!=='ajuste' && m.valor>0 && m.data>aj.data && m.data<=hoje() && ((f&&f.tipo==='empresa')===daCrown); }),function(m){ return m.valor; });
+}
 function saldoCasaHoje(){
   var sc=ultimoAjuste('saldo','casa'); if(!sc) return null;
-  var depois=soma(S.lanc.filter(function(l){ return l.forma!=='credito' && l.data>sc.data && l.data<=hoje(); }),function(l){ return l.valor; });
-  return {v:num(sc.valor)-depois, data:sc.data};
+  var hj=hoje(), v=num(sc.valor), fat=0;
+  v-=soma(S.lanc.filter(function(l){ return l.forma!=='credito' && l.data>sc.data && l.data<=hj; }),function(l){ return l.valor; });
+  for(var ym=ymDe(sc.data); ym<=ymDe(hj); ym=addMes(ym,1)){ var d=dataVencto(ym); if(d>=sc.data && d<hj) fat+=faturaTotal(ym); }
+  v+=plDepoisDe(sc)-depositosDepoisDe(sc,false)-fat;
+  return {v:v, data:sc.data, mudou:Math.abs(v-num(sc.valor))>0.009};
+}
+function saldoCrownHoje(){
+  var sk=ultimoAjuste('saldo','crown'); if(!sk) return null;
+  var v=num(sk.valor)+soma(recebDepoisLista(sk),function(r){ return r.valor; })-plDepoisDe(sk)-depositosDepoisDe(sk,true);
+  return {v:v, data:sk.data, mudou:Math.abs(v-num(sk.valor))>0.009};
 }
 function painelConferencia(){
   var ym=S.mes, ls=lancDoMes(ym), hj=hoje();
@@ -1457,8 +1473,9 @@ function painelConferencia(){
   var fatMes=faturaTotal(ym), saiCaixa=vImed+fatMes;
   var ymF=ymFaturaAPagar(), ymA=venctoDe(hj), fats=[ymF]; if(ymA!==ymF) fats.push(ymA);
   var tFat=0, linhasFat=fats.map(function(k,i){ var v=faturaTotal(k); tFat+=v; var fech=(k===ymF && ymF!==ymA); return '<div><span>Fatura '+(fech?'fechada, a pagar':'aberta')+' <small>vence '+dataBR(dataVencto(k))+'/'+k.slice(0,4)+'</small></span><b>'+brl(v)+'</b></div>'; }).join('');
-  var sc=saldoCasaHoje(), sk=ultimoAjuste('saldo','crown'), skv=sk?num(sk.valor):null;
-  var saldos=(sc?sc.v:0)+(skv||0), livre=saldos-tFat;
+  var sc=saldoCasaHoje(), sk=saldoCrownHoje(), cuA=ultimoAjuste('custos',ym);
+  var saldos=(sc?sc.v:0)+(sk?sk.v:0), livre=saldos-tFat;
+  function deQuando(x){ return !x?'ainda não informado':'informado em '+dataBR(x.data)+(x.mudou?', já com o que entrou e saiu depois':''); }
   return '<section class="secao"><div class="secao-topo"><p class="rot">Conferência de '+nomeMesCurto(ym)+'</p></div><div class="painel conf">'+
     '<div class="conf-bloco"><p class="conf-t">O que você gastou em '+nomeMesCurto(ym)+'</p>'+
       '<div class="tot"><span>Consumido no mês</span><b>'+brl(vCred+vImed)+'</b></div>'+
@@ -1466,10 +1483,10 @@ function painelConferencia(){
       '<div><span>No crédito <small>consumido agora, pago depois</small></span><b>'+brl(vCred)+'</b></div>'+linhasCred+
       '<div class="tot"><span>Sai do caixa em '+nomeMesCurto(ym)+' <small>o que saiu + a fatura que vence neste mês ('+dataBR(dataVencto(ym))+')</small></span><b>'+brl(saiCaixa)+'</b></div></div>'+
     '<div class="conf-bloco"><p class="conf-t">Para ver se a conta bate</p>'+linhasFat+
-      '<div><span>Saldo da casa <small>'+(sc?'informado em '+dataBR(sc.data)+', menos gastos fora do crédito depois':'ainda não informado')+'</small></span><b>'+(sc?brl(sc.v):'—')+'</b></div>'+
-      '<div><span>Saldo da Crown <small>'+(sk?'informado em '+dataBR(sk.data):'ainda não informado')+'</small></span><b>'+(sk?brl(skv):'—')+'</b></div>'+
+      '<div><span>Saldo da casa <small>'+deQuando(sc)+'</small></span><b>'+(sc?brl(sc.v):'—')+'</b></div>'+
+      '<div><span>Saldo da Crown <small>'+deQuando(sk)+'</small></span><b>'+(sk?brl(sk.v):'—')+'</b></div>'+
       '<div><span>Custos pessoais previstos em '+nomeMesCurto(ym)+'</span><b>'+brl(prevTotal())+'</b></div>'+
-      '<div><span>Custos da empresa por mês</span><b>'+brl(custoEmpresa())+'</b></div>'+
+      '<div><span>'+(cuA?'Custos da empresa ainda a pagar <small>informado em '+dataBR(cuA.data)+', de '+brl0(custoEmpresa())+' no mês</small>':'Custos da empresa por mês')+'</span><b>'+brl(cuA?Math.max(0,num(cuA.valor)):custoEmpresa())+'</b></div>'+
       '<div class="tot'+(livre<0?' neg':'')+'"><span>Livre depois das faturas <small>saldos menos o que já está no cartão</small></span><b>'+brl(livre)+'</b></div></div>'+
     '</div></section>';
 }
