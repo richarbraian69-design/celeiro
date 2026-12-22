@@ -1,6 +1,6 @@
 <title>Celeiro</title>
-<link rel="stylesheet" href="/apple.css?v=1">
-<link rel="stylesheet" href="/movimento.css?v=2">
+<link rel="stylesheet" href="/apple.css?v=2">
+<link rel="stylesheet" href="/movimento.css?v=3">
 <style>
 /* =====================================================================
    Celeiro no sistema Apple (~/Projetos/sistema-apple, regras em LEIA-ME.md).
@@ -844,7 +844,7 @@ body{margin:0;min-height:100vh;min-height:100dvh}
 </div>
 <div id="camada"></div>
 
-<script src="/movimento.js?v=2"></script>
+<script src="/movimento.js?v=3"></script>
 <script>
 (function(){
 "use strict";
@@ -2250,12 +2250,6 @@ function mvCamposComoLinha(t){
   t.addEventListener('contextmenu',function(ev){ var c=campo(ev,'input,select'); if(c) repassa(ev,c); });
   t.addEventListener('pointerdown',function(ev){ var c=ev.pointerType==='mouse'?null:campo(ev,'input'); if(c) repassa(ev,c); });
 }
-/* Menu de contexto aberto: soltar o dedo que o abriu não põe foco na linha, e tocar fora só fecha o menu (não abre o que está embaixo) */
-var mvSoFecha=false;
-function mvMenuFora(ev){ var m=document.querySelector('.mv-ctx.on'); return !!m && !m.contains(ev.target); }
-document.addEventListener('touchend',function(ev){ if(ev.cancelable && mvMenuFora(ev)) ev.preventDefault(); },{capture:true,passive:false});
-document.addEventListener('pointerdown',function(ev){ mvSoFecha=ev.button===0 && mvMenuFora(ev); },true);
-document.addEventListener('click',function(ev){ if(mvSoFecha && ev.detail>0){ mvSoFecha=false; ev.preventDefault(); ev.stopPropagation(); } },true);
 function mvGestos(v){
   var listas=[]; v.querySelectorAll('.lc').forEach(function(l){ var p=l.closest('.painel'); if(p && listas.indexOf(p)<0) listas.push(p); });
   listas.forEach(function(p){
