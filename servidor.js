@@ -146,10 +146,10 @@ app.use((req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); res.
 
 const CABECA = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
-  '<meta name="theme-color" content="#000000"><meta name="color-scheme" content="dark">' +
+  '<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="color-scheme" content="light dark">' +
   '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Celeiro">' +
   '<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="/icones/favicon-32.png"><link rel="icon" type="image/png" sizes="64x64" href="/icones/favicon-64.png"><link rel="apple-touch-icon" sizes="180x180" href="/icones/apple-touch-icon.png">' +
-  '<meta name="robots" content="noindex"></head><body>';
+  '<meta name="robots" content="noindex"></head><body class="ap">';
 function pagina() { return CABECA + fs.readFileSync(path.join(__dirname, 'publico', 'index.html'), 'utf8') + '</body></html>'; }
 const PAGINA = pagina();
 app.get('/', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('html').send(PAGINA); });
