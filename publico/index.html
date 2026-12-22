@@ -1,6 +1,6 @@
 <title>Celeiro</title>
 <link rel="stylesheet" href="/apple.css?v=2">
-<link rel="stylesheet" href="/movimento.css?v=3">
+<link rel="stylesheet" href="/movimento.css?v=4">
 <style>
 /* =====================================================================
    Celeiro no sistema Apple (~/Projetos/sistema-apple, regras em LEIA-ME.md).
@@ -143,11 +143,14 @@ body{margin:0;min-height:100vh;min-height:100dvh}
 .ap .mes{display:flex;align-items:center;justify-content:space-between;gap:2px;height:44px;padding:0 4px;border-radius:var(--r-pilula);background:var(--fundo-agrupado-2)}
 .ap .mes b{min-width:140px;text-align:center;font-size:15px;line-height:20px;font-weight:600;font-variant-numeric:tabular-nums}
 .ap .mes .icone-btn{color:var(--destaque)}
-.ap .menu-btn{color:var(--destaque)}
+.ap .menu-btn,.ap .menu-fixar{color:var(--destaque)}
+.ap .menu-fixar{display:none;margin:-4px -4px -4px auto}
+.ap .mv-espia .menu-fixar{display:inline-grid}
 .ap .oracao{margin:36px 0 0;text-align:center;font-size:13px;line-height:18px;color:var(--texto-2)}
 @media (min-width:861px){
   .app.menu-recolhido{grid-template-columns:minmax(0,1fr)}
   .app.menu-recolhido .lateral{display:none}
+  .app.mv-espia{grid-template-columns:minmax(0,1fr)}
   .ap .doca{display:none!important}
 }
 
@@ -817,7 +820,7 @@ body{margin:0;min-height:100vh;min-height:100dvh}
 <div class="entrada" id="entrada"><div class="ent-centro"><div class="ent-arte" id="ent-arte"></div><p class="ent-sub">Abrindo o celeiro…</p></div></div>
 <div class="app" id="app" hidden>
   <aside class="lateral vidro" aria-label="Menu">
-    <div class="marca"><span id="marca-arte" aria-hidden="true"></span><span class="marca-nome">Celeiro</span></div>
+    <div class="marca"><span id="marca-arte" aria-hidden="true"></span><span class="marca-nome">Celeiro</span><button class="icone-btn menu-fixar" data-act="menu" aria-label="Manter o menu aberto" title="Manter o menu aberto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button></div>
     <nav class="nav" id="nav" aria-label="Seções"></nav>
     <div class="lateral-pe">
       <button class="sair" data-act="sair" id="sair-btn" aria-label="Sair" title="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Sair</span><span class="visually-hidden" id="quem-nome"></span></button>
@@ -844,7 +847,7 @@ body{margin:0;min-height:100vh;min-height:100dvh}
 </div>
 <div id="camada"></div>
 
-<script src="/movimento.js?v=3"></script>
+<script src="/movimento.js?v=4"></script>
 <script>
 (function(){
 "use strict";
@@ -1241,7 +1244,10 @@ function pedirRender(){
 document.addEventListener('focusout',function(){ setTimeout(function(){ if(S.renderPendente && !MV.cartaoAberto){ var a=document.activeElement; if(!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))){ S.renderPendente=false; render(); } } },0); });
 
 function aplicarMenu(){
-  var a=document.getElementById('app'), b=document.getElementById('menu-btn'), r=!!S.menuRecolhido; if(a) a.classList.toggle('menu-recolhido',r);
+  var a=document.getElementById('app'), b=document.getElementById('menu-btn'), r=!!S.menuRecolhido;
+  /* recolhido, o menu também abre por cima quando o mouse passa na borda esquerda, como no JARVIS */
+  if(a && window.Mov){ if(!MV.espia) MV.espia=Mov.espiar(a,a.querySelector('.lateral'),{classe:'menu-recolhido', recolhido:function(){ return S.menuRecolhido; }}); MV.espia.atualiza(); }
+  else if(a) a.classList.toggle('menu-recolhido',r);
   if(b){ b.setAttribute('aria-expanded',String(!r)); b.setAttribute('aria-label',r?'Mostrar o menu':'Recolher o menu'); b.title=r?'Mostrar o menu':'Recolher o menu'; }
 }
 function render(){
