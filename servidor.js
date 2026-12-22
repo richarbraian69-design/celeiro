@@ -148,7 +148,7 @@ const CABECA = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' 
   '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
   '<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="color-scheme" content="light dark">' +
   '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Celeiro">' +
-  '<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="/icones/favicon-32.png"><link rel="icon" type="image/png" sizes="64x64" href="/icones/favicon-64.png"><link rel="apple-touch-icon" sizes="180x180" href="/icones/apple-touch-icon.png">' +
+  '<link rel="manifest" href="/manifest.webmanifest?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/icones/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="64x64" href="/icones/favicon-64.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="/icones/apple-touch-icon.png?v=2">' +
   '<meta name="robots" content="noindex"></head><body class="ap">';
 function pagina() { return CABECA + fs.readFileSync(path.join(__dirname, 'publico', 'index.html'), 'utf8') + '</body></html>'; }
 const PAGINA = pagina();
@@ -156,10 +156,10 @@ app.get('/', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('htm
 app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').send(JSON.stringify({
   name: 'Celeiro', short_name: 'Celeiro', start_url: '/', display: 'standalone', background_color: '#18181b', theme_color: '#000000', lang: 'pt-BR',
   icons: [
-    { src: '/icones/icone-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-    { src: '/icones/icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-    { src: '/icones/icone-192-maskable.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-    { src: '/icones/icone-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    { src: '/icones/icone-192.png?v=2', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/icones/icone-512.png?v=2', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: '/icones/icone-192-maskable.png?v=2', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+    { src: '/icones/icone-512-maskable.png?v=2', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
   ]
 })));
 /* Ícone no mesmo desenho do Ora et Labora (traço branco sobre fundo escuro). Os endereços antigos continuam respondendo com o ícone novo. */
