@@ -73,7 +73,7 @@ setInterval(backupDiario, 30 * 60 * 1000);
 setTimeout(backupDiario, 5000);
 
 /* ---------- Utilidades ---------- */
-class Erro extends Error { constructor(m, status) { super(m); this.status = status || 400; } }
+class Erro extends Error { constructor(m, status, extra) { super(m); this.status = status || 400; this.extra = extra; } }
 function novoId(prefixo) { return prefixo + crypto.randomBytes(9).toString('base64url'); }
 function normNome(n) { return String(n || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 function hashSenha(senha) { const sal = crypto.randomBytes(16).toString('hex'); return sal + ':' + crypto.scryptSync(String(senha), sal, 64).toString('hex'); }
@@ -199,7 +199,7 @@ app.get('/diagnostico', (req, res) => {
 app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); if (req.method !== 'GET' && req.get('X-Celeiro') !== '1') return res.status(403).json({ erro: 'Requisição recusada.' }); next(); });
 function exigir(req, res, next) { const u = usuarioDe(req); if (!u) return res.status(401).json({ erro: 'Sua sessão terminou. Entre de novo.' }); req.u = u; next(); }
 function exigirAdmin(req, res, next) { if (!req.u.admin) return res.status(403).json({ erro: 'Só o administrador pode fazer isso.' }); next(); }
-const rota = fn => (req, res) => Promise.resolve().then(() => fn(req, res)).catch(e => { if (!(e instanceof Erro)) console.error(e); res.status(e.status || 500).json({ erro: e instanceof Erro ? e.message : 'Erro no servidor.' }); });
+const rota = fn => (req, res) => Promise.resolve().then(() => fn(req, res)).catch(e => { if (!(e instanceof Erro)) console.error(e); res.status(e.status || 500).json(Object.assign({ erro: e instanceof Erro ? e.message : 'Erro no servidor.' }, e.extra)); });
 
 /* Leitura de prints (antes do leitor de JSON comum, que tem limite menor).
    O site manda UM print por vez (em pedaços, se for comprido). O modelo transcreve TODAS as linhas de movimentação,
@@ -232,10 +232,12 @@ const FERRAMENTA = {
     required: ['linhas', 'total_de_linhas_visiveis']
   }
 };
+const MAX_PEDACOS = 40; /* o mesmo limite está no site (publico/index.html) */
 app.post('/api/ler-print', exigir, express.json({ limit: '30mb' }), rota(async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY) throw new Erro('A leitura de prints está desligada: falta a chave ANTHROPIC_API_KEY no Railway.');
-  const imgs = Array.isArray(req.body.imagens) ? req.body.imagens.slice(0, 14) : [];
+  const imgs = Array.isArray(req.body.imagens) ? req.body.imagens : [];
   if (!imgs.length) throw new Erro('Nenhuma imagem recebida.');
+  if (imgs.length > MAX_PEDACOS) throw new Erro('Esse print é comprido demais. Corte em dois e mande de novo.');
   const conteudo = imgs.map(i => {
     if (!/^image\/(jpeg|png|webp)$/.test(i.tipo) || typeof i.dados !== 'string') throw new Erro('Formato de imagem não aceito.');
     return { type: 'image', source: { type: 'base64', media_type: i.tipo, data: i.dados } };
@@ -253,7 +255,25 @@ app.post('/api/ler-print', exigir, express.json({ limit: '30mb' }), rota(async (
     'Antes de chamar a ferramenta, confira: o número de linhas que você vai mandar é igual ao número de linhas com valor no print? Se faltou alguma, inclua.\n' +
     'Registre tudo chamando a ferramenta registrar_linhas uma única vez, sem texto antes ou depois.' });
   const ctl = new AbortController(); const tempo = setTimeout(() => ctl.abort(), 170000);
-  req.on('close', () => { if (!res.writableEnded) ctl.abort(); });
+  res.on('close', () => { if (!res.writableEnded) ctl.abort(); });
+  const comecou = Date.now();
+  let lida;
+  try {
+    lida = await lerComClaude(conteudo, ctl);
+    /* Contou mais linhas do que transcreveu: lê de novo uma vez e fica com a leitura mais completa */
+    if (lida.contadas > lida.linhas.length && Date.now() - comecou < 80000) {
+      const outra = await lerComClaude(conteudo, ctl).catch(() => null);
+      if (outra && outra.linhas.length > lida.linhas.length) lida = outra;
+    }
+  } finally { clearTimeout(tempo); }
+  res.json({
+    gastos: lida.linhas.filter(l => l.tipo === 'gasto'),
+    ignorados: lida.linhas.filter(l => l.tipo !== 'gasto'),
+    contadas: lida.contadas
+  });
+}));
+/* Uma leitura. Erro passageiro vai com "repetir" (e "espera", em segundos): o site tenta de novo sozinho */
+async function lerComClaude(conteudo, ctl) {
   let r;
   try {
     r = await fetch(process.env.CELEIRO_ANTHROPIC_URL || 'https://api.anthropic.com/v1/messages', {
@@ -261,16 +281,15 @@ app.post('/api/ler-print', exigir, express.json({ limit: '30mb' }), rota(async (
       headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model: MODELO, max_tokens: 16000, tools: [FERRAMENTA], tool_choice: { type: 'tool', name: 'registrar_linhas' }, messages: [{ role: 'user', content: conteudo }] })
     });
-  } catch (e) { throw new Erro(ctl.signal.aborted ? 'A leitura demorou demais. Tente de novo só com esse print.' : 'Não consegui falar com o Claude agora. Tente de novo.', 502); }
-  finally { clearTimeout(tempo); }
+  } catch (e) { throw new Erro(ctl.signal.aborted ? 'A leitura demorou demais. Tente de novo só com esse print.' : 'Não consegui falar com o Claude agora. Tente de novo.', 502, ctl.signal.aborted ? null : { repetir: true }); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     console.error('[print] Anthropic respondeu ' + r.status + ': ' + JSON.stringify(j).slice(0, 400));
     if (r.status === 401 || r.status === 403) throw new Erro('A chave ANTHROPIC_API_KEY do Railway foi recusada. Confira a chave.', 502);
-    if (r.status === 429) throw new Erro('Muitas leituras seguidas. Espere um pouco e tente de novo.', 429);
+    if (r.status === 429) throw new Erro('Muitas leituras seguidas. Espere um pouco e tente de novo.', 429, { repetir: true, espera: Math.min(60, Number(r.headers.get('retry-after')) || 0) });
     if (r.status === 400 && /credit|billing/i.test(JSON.stringify(j))) throw new Erro('A conta da API da Anthropic está sem crédito.', 502);
     if (r.status === 404) throw new Erro('O modelo ' + MODELO + ' não está disponível nessa chave. Ajuste ANTHROPIC_MODELO no Railway.', 502);
-    throw new Erro('O Claude não conseguiu ler o print agora. Tente de novo.', 502);
+    throw new Erro('O Claude não conseguiu ler o print agora. Tente de novo.', 502, r.status >= 500 ? { repetir: true } : null);
   }
   if (j.stop_reason === 'max_tokens') throw new Erro('Esse print tem linhas demais para uma leitura só. Corte em dois prints e mande de novo.', 502);
   /* O modelo responde chamando a ferramenta; se vier em texto com JSON (formato antigo ou novo), aceita também */
@@ -284,12 +303,8 @@ app.post('/api/ler-print', exigir, express.json({ limit: '30mb' }), rota(async (
   }
   let linhas = Array.isArray(entrada.linhas) ? entrada.linhas : (Array.isArray(entrada.gastos) ? entrada.gastos.map(g => Object.assign({ tipo: 'gasto' }, g)) : []);
   linhas = linhas.filter(l => l && Number(l.valor) > 0).map(l => Object.assign({}, l, { tipo: TIPOS_LINHA.includes(l.tipo) ? l.tipo : 'gasto' }));
-  res.json({
-    gastos: linhas.filter(l => l.tipo === 'gasto'),
-    ignorados: linhas.filter(l => l.tipo !== 'gasto'),
-    contadas: Number.isInteger(entrada.total_de_linhas_visiveis) ? entrada.total_de_linhas_visiveis : null
-  });
-}));
+  return { linhas, contadas: Number.isInteger(entrada.total_de_linhas_visiveis) ? entrada.total_de_linhas_visiveis : null };
+}
 
 app.use('/api', express.json({ limit: '8mb' }));
 

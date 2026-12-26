@@ -1517,7 +1517,7 @@ function vLanc(){
 }
 function painelPrint(){
   if(!S.imgOk) return '<div class="forma"><h3>Lançar pelo <em>print</em></h3><p class="nota">A leitura de prints liga quando a chave <b>ANTHROPIC_API_KEY</b> estiver nas variáveis do Railway.</p></div>';
-  return '<div class="forma"><h3>Lançar pelo <em>print</em></h3><p class="nota">Mande os prints do extrato, da fatura ou dos comprovantes (até 20 de uma vez). Cada print é lido separado, linha por linha, e você confere tudo antes de lançar. Dica: em qualquer tela do Celeiro, é só colar o print com Ctrl+V.</p>'+
+  return '<div class="forma"><h3>Lançar pelo <em>print</em></h3><p class="nota">Mande os prints do extrato, da fatura ou dos comprovantes (quantos quiser de uma vez). Cada print é lido separado, linha por linha, e você confere tudo antes de lançar. Dica: em qualquer tela do Celeiro, é só colar o print com Ctrl+V.</p>'+
     '<label class="print-zona'+(S.lendo?' lendo':'')+'" id="print-zona" for="print-arq">'+I.img+'<span>'+(S.lendo?(S.lendo.total>1?'Lendo os prints… '+S.lendo.feitos+' de '+S.lendo.total:'Lendo o print…'):(S.revisao?'Mandar mais prints (entram na mesma lista)':'Escolher ou arrastar prints aqui'))+'</span><input type="file" id="print-arq" accept="image/png,image/jpeg,image/webp" multiple hidden></label>'+
     (S.lendo?'<button class="btn btn-claro btn-p" data-act="parar-print">Parar</button>':'')+'</div>';
 }
@@ -1526,7 +1526,7 @@ function resumoPrintHtml(){
   var I2=S.printInfo; if(!I2||!I2.prints.length) return '';
   var tot=S.revisao.length, nIg=I2.ignorados.length;
   var itens=I2.prints.slice().sort(function(a,b){return a.n-b.n;}).map(function(p){
-    if(!p.ok) return '<li class="falhou">Print '+p.n+': não foi lido ('+esc(p.erro)+'). <button class="link" data-act="print-tentar" data-n="'+p.n+'">Tentar de novo</button></li>';
+    if(!p.ok) return '<li class="falhou">Print '+p.n+': não foi lido ('+esc(p.erro.replace(/\.$/,''))+').'+(p.fixo?'':' <button class="link" data-act="print-tentar" data-n="'+p.n+'">Tentar de novo</button>')+'</li>';
     var lidas=p.gastos+p.ignorados, conta=p.contadas!=null && p.contadas>lidas;
     return '<li'+(conta?' class="falhou"':'')+'>Print '+p.n+': '+p.gastos+' gasto'+(p.gastos===1?'':'s')+(p.ignorados?' e '+p.ignorados+' linha'+(p.ignorados===1?'':'s')+' fora':'')+(conta?'. O Claude contou '+p.contadas+' linhas e transcreveu '+lidas+': confira se falta alguma.':'')+'</li>';
   }).join('');
@@ -2441,7 +2441,7 @@ document.addEventListener('click',function(ev){
     case 'rv-incluir': S.revisao[+el.dataset.i].incluir=!S.revisao[+el.dataset.i].incluir; render(); break;
     case 'rv-descartar': S.revisao=null; S.printInfo=null; render(); break;
     case 'print-incluir': (function(){ var x=S.printInfo.ignorados.splice(+el.dataset.i,1)[0]; if(!x) return; x.linha.incluir=true; S.revisao.push(x.linha); render(); toast('Entrou na lista','Escolha a caixinha dele antes de lançar.'); })(); break;
-    case 'print-tentar': (function(){ var n=+el.dataset.n, k=-1; S.printInfo.prints.forEach(function(p,i){ if(p.n===n) k=i; }); if(k<0) return; var p=S.printInfo.prints.splice(k,1)[0]; lerPrint([p.file], true); })(); break;
+    case 'print-tentar': (function(){ var n=+el.dataset.n, k=-1; S.printInfo.prints.forEach(function(p,i){ if(p.n===n) k=i; }); if(k<0) return; var p=S.printInfo.prints.splice(k,1)[0]; lerPrint([p.file]); })(); break;
     case 'rv-lancar': lancarRevisao(); break;
     case 'parar-print': if(printCtl) printCtl.abort(); break;
   }
@@ -2482,7 +2482,7 @@ document.addEventListener('change',function(ev){
     var r=S.revisao[+el.dataset.i]; if(el.dataset.rv==='valor') r.valor=num(el.value); else r[el.dataset.rv]=el.value; pedirRenderDepois(); return;
   }
   if(el.dataset.ex){ var k=el.dataset.ex, vv=el.value; salvarExame(function(e){ e[k]=vv; }); return; }
-  if((el.id==='print-arq' || el.dataset.print) && el.files && el.files.length){ lerPrint(el.files, !!S.revisao); el.value=''; }
+  if((el.id==='print-arq' || el.dataset.print) && el.files && el.files.length){ lerPrint(el.files); el.value=''; }
 });
 function pedirRenderDepois(){ setTimeout(pedirRender,0); }
 
@@ -2619,7 +2619,7 @@ function pedacosDaImagem(file){
       }
       URL.revokeObjectURL(url); ok(partes);
     };
-    img.onerror=function(){ URL.revokeObjectURL(url); falha({erro:'Não consegui abrir essa imagem. Use PNG, JPG ou WebP.'}); };
+    img.onerror=function(){ URL.revokeObjectURL(url); falha({erro:'"'+file.name+'" não abre neste navegador. Mande em PNG ou JPG.', fixo:true}); };
     img.src=url;
   });
 }
@@ -2628,37 +2628,65 @@ function normDesc(t){ return String(t||'').toLowerCase().normalize('NFD').replac
 function linhaRevisao(x,nPrint,ids){
   return {data:/^\d{4}-\d{2}-\d{2}$/.test(String(x.data))?String(x.data):hoje(), descricao:String(x.descricao||'Gasto'), valor:Math.abs(num(x.valor)), forma:FORMAS[x.forma]?x.forma:'credito', caixinha:ids.indexOf(x.caixinha)>=0?x.caixinha:'', duvida:String(x.duvida||''), incluir:true, print:nPrint, aviso:''};
 }
-function lerUmPrint(file, nPrint, cxs, ctl){
-  return pedacosDaImagem(file).then(function(imagens){
-    return fetch('/api/ler-print',{method:'POST',signal:ctl.signal,credentials:'same-origin',headers:{'Content-Type':'application/json','X-Celeiro':'1'},body:JSON.stringify({imagens:imagens.slice(0,14),caixinhas:cxs})})
-      .then(function(r){ return r.json().catch(function(){return {};}).then(function(j){ if(r.status===401){ location.reload(); } if(!r.ok) throw {erro:j.erro||'Não consegui ler esse print.'}; return j; }); });
-  }).then(function(j){ return {n:nPrint, ok:true, gastos:j.gastos||[], ignorados:j.ignorados||[], contadas:j.contadas}; },
-          function(e){ if(ctl.signal.aborted) throw e; return {n:nPrint, ok:false, erro:(e&&e.erro)||'Não consegui ler esse print.', file:file}; });
+var PRINT_VEZES=5, MAX_PEDACOS=40; /* o mesmo limite de pedaços está no servidor */
+function esperarPrint(ms, ctl){
+  return new Promise(function(ok,falha){
+    var t=setTimeout(ok,ms);
+    ctl.signal.addEventListener('abort',function(){ clearTimeout(t); falha({erro:'Leitura parada.'}); },{once:true});
+  });
 }
-function lerPrint(files, juntar){
-  if(!S.imgOk || S.lendo) return;
-  var lista=Array.prototype.slice.call(files,0,20).filter(function(f){ return /^image\//.test(f.type); });
-  if(!lista.length){ toast('Escolha uma imagem','Use PNG, JPG ou WebP.'); return; }
+/* No celular, sair do Celeiro corta a conexão: só tenta de novo com a tela aberta */
+function telaAberta(ctl){ return document.hidden ? esperarPrint(1000,ctl).then(function(){ return telaAberta(ctl); }) : Promise.resolve(); }
+function mandarPrint(corpo, ctl, vez){
+  return fetch('/api/ler-print',{method:'POST',signal:ctl.signal,credentials:'same-origin',headers:{'Content-Type':'application/json','X-Celeiro':'1'},body:corpo})
+    .then(function(r){ return r.json().catch(function(){return {repetir:r.status>=500};}).then(function(j){ if(r.status===401){ location.reload(); } if(!r.ok) throw {erro:j.erro||'Não consegui ler esse print.', repetir:j.repetir, espera:j.espera}; return j; }); })
+    .catch(function(e){
+      var passageiro=!(e&&e.erro) || e.repetir; /* sem "erro" é queda de conexão */
+      if(ctl.signal.aborted || !passageiro || vez>=PRINT_VEZES) throw e;
+      return esperarPrint(Math.max((e.espera||0)*1000, 2500*Math.pow(2,vez-1))+Math.random()*1000, ctl).then(function(){ return telaAberta(ctl); }).then(function(){ return mandarPrint(corpo,ctl,vez+1); });
+    });
+}
+function lerUmPrint(file, nPrint, cxs, ctl){
+  if(file.type && !/^image\//.test(file.type)) return Promise.resolve({n:nPrint, ok:false, erro:'"'+file.name+'" não é uma imagem', fixo:true});
+  return pedacosDaImagem(file).then(function(imagens){
+    if(imagens.length>MAX_PEDACOS) throw {erro:'Esse print é comprido demais. Corte em dois e mande de novo.', fixo:true};
+    return mandarPrint(JSON.stringify({imagens:imagens,caixinhas:cxs}),ctl,1);
+  }).then(function(j){ return {n:nPrint, ok:true, gastos:j.gastos||[], ignorados:j.ignorados||[], contadas:j.contadas}; },
+          function(e){ if(ctl.signal.aborted) throw e; return {n:nPrint, ok:false, erro:(e&&e.erro)||'A conexão caiu.', fixo:!!(e&&e.fixo), file:file}; });
+}
+var filaPrint=[];
+function lerPrint(files){
+  if(!S.imgOk) return;
+  var novosArq=Array.prototype.slice.call(files);
+  if(!novosArq.length) return;
   if(document.getElementById('camada').innerHTML) fecharCamada();
+  /* Já está lendo: entra na fila em vez de se perder */
+  if(S.lendo){ filaPrint=filaPrint.concat(novosArq); S.lendo.total+=novosArq.length; render(); toast(novosArq.length>1?'Mais '+novosArq.length+' prints na fila':'Mais um print na fila'); S.lendo.puxar(); return; }
   if(S.view!=='lancamentos'){ S.view='lancamentos'; S.editLanc=null; try{ history.replaceState(null,'','#lancamentos'); }catch(e){} }
-  var base=juntar&&S.revisao?S.revisao:[], baseInfo=juntar&&S.printInfo?S.printInfo:{prints:[],ignorados:[]};
-  var deslocar=Math.max.apply(null,[0].concat(baseInfo.prints.map(function(p){return p.n;}),base.map(function(r){return r.print||0;})));
-  S.lendo={feitos:0,total:lista.length}; render(); window.scrollTo({top:0,behavior:'smooth'});
-  toast(lista.length>1?'Lendo '+lista.length+' prints…':'Lendo o print…','Cada print é lido separado, para não pular nenhuma linha. Os gastos aparecem aqui para você conferir antes de lançar.');
+  var deslocar=Math.max.apply(null,[0].concat(S.printInfo?S.printInfo.prints.map(function(p){return p.n;}):[],(S.revisao||[]).map(function(r){return r.print||0;})));
   printCtl=new AbortController();
-  var ctl=printCtl;
+  var ctl=printCtl, res=[], prox=0, ativos=0, fim;
+  var acabou=new Promise(function(ok){ fim=ok; });
   var cxs=(S.cfg.caixinhas||[]).map(function(c){ return c.id+': '+c.nome+(c.itens&&c.itens.length?' ('+c.itens.map(function(i){return i.nome;}).join(', ')+')':''); }).join('\n');
-  var res=new Array(lista.length), prox=0;
-  function trabalhador(){
-    if(prox>=lista.length || ctl.signal.aborted) return Promise.resolve();
-    var k=prox++;
-    return lerUmPrint(lista[k], deslocar+k+1, cxs, ctl).then(function(r){ res[k]=r; S.lendo.feitos++; render(); return trabalhador(); });
+  filaPrint=novosArq;
+  function puxar(){
+    while(ativos<3 && prox<filaPrint.length && !ctl.signal.aborted) lerProximo(prox++);
+    if(!ativos) fim();
   }
-  Promise.all([trabalhador(),trabalhador(),trabalhador()]).then(function(){
+  function lerProximo(k){
+    ativos++;
+    lerUmPrint(filaPrint[k], deslocar+k+1, cxs, ctl).then(function(r){ res[k]=r; S.lendo.feitos++; render(); }, function(){ /* parado por você */ }).then(function(){ ativos--; puxar(); });
+  }
+  S.lendo={feitos:0,total:filaPrint.length,puxar:puxar}; render(); window.scrollTo({top:0,behavior:'smooth'});
+  toast(filaPrint.length>1?'Lendo '+filaPrint.length+' prints…':'Lendo o print…','Cada print é lido separado, para não pular nenhuma linha. Os gastos aparecem aqui para você conferir antes de lançar.');
+  puxar();
+  acabou.then(function(){
     var ids=(S.cfg.caixinhas||[]).map(function(c){return c.id;});
+    var base=S.revisao||[], baseInfo=S.printInfo||{prints:[],ignorados:[]};
     var novos=[], info={prints:baseInfo.prints.slice(), ignorados:baseInfo.ignorados.slice()};
+    if(ctl.signal.aborted && !res.some(Boolean)) return;
     res.forEach(function(r){
-      if(!r.ok){ info.prints.push({n:r.n, ok:false, erro:r.erro, file:r.file}); return; }
+      if(!r.ok){ info.prints.push({n:r.n, ok:false, erro:r.erro, fixo:r.fixo, file:r.file}); return; }
       var g=r.gastos.filter(function(x){ return x && num(x.valor)>0; }).map(function(x){ return linhaRevisao(x,r.n,ids); });
       info.prints.push({n:r.n, ok:true, gastos:g.length, ignorados:r.ignorados.length, contadas:r.contadas});
       r.ignorados.forEach(function(x){ info.ignorados.push({linha:linhaRevisao(x,r.n,ids), tipo:x.tipo}); });
@@ -2683,10 +2711,9 @@ function lerPrint(files, juntar){
     if(!S.revisao.length && !falhas) toast('Não encontrei gastos no print','Tente um print mais nítido, só com a lista de compras.');
     else if(falhas) toast(falhas+' print'+(falhas===1?' não foi lido':'s não foram lidos'),'Veja o resumo da leitura e tente de novo só com '+(falhas===1?'ele':'eles')+'.');
   }).catch(function(e){
-    if(ctl.signal.aborted) return;
-    toast((e&&e.erro)||'Não consegui ler o print agora. Tente de novo.');
+    console.error(e); toast('Não consegui ler o print agora. Tente de novo.');
   }).then(function(){
-    S.lendo=false; printCtl=null; render();
+    S.lendo=false; printCtl=null; filaPrint=[]; render();
     var rv=document.querySelector('.revisao'); if(rv) rv.closest('.secao').scrollIntoView({behavior:'smooth',block:'start'});
   });
 }
@@ -2699,8 +2726,8 @@ function lancarRevisao(){
 }
 document.addEventListener('dragover',function(ev){ var z=ev.target.closest&&ev.target.closest('#print-zona'); if(z){ ev.preventDefault(); z.classList.add('sobre'); } });
 document.addEventListener('dragleave',function(ev){ var z=ev.target.closest&&ev.target.closest('#print-zona'); if(z) z.classList.remove('sobre'); });
-document.addEventListener('drop',function(ev){ var z=ev.target.closest&&ev.target.closest('#print-zona'); if(z){ ev.preventDefault(); z.classList.remove('sobre'); if(ev.dataTransfer.files.length) lerPrint(ev.dataTransfer.files, !!S.revisao); } });
-document.addEventListener('paste',function(ev){ if(!S.imgOk||!S.cfg) return; var fs=Array.prototype.filter.call((ev.clipboardData&&ev.clipboardData.files)||[],function(f){return /^image\//.test(f.type);}); if(fs.length){ ev.preventDefault(); lerPrint(fs, !!S.revisao); } });
+document.addEventListener('drop',function(ev){ var z=ev.target.closest&&ev.target.closest('#print-zona'); if(z){ ev.preventDefault(); z.classList.remove('sobre'); if(ev.dataTransfer.files.length) lerPrint(ev.dataTransfer.files); } });
+document.addEventListener('paste',function(ev){ if(!S.imgOk||!S.cfg) return; var fs=Array.prototype.filter.call((ev.clipboardData&&ev.clipboardData.files)||[],function(f){return /^image\//.test(f.type);}); if(fs.length){ ev.preventDefault(); lerPrint(fs); } });
 
 /* ---------- Tema ---------- */
 function trocarTema(){}
