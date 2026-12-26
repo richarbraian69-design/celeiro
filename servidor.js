@@ -9,6 +9,7 @@ const express = require('express');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const criarHistorico = require('./historico');
 
 const PORTA = process.env.PORT || 3000;
 function discoEm(p) { try { return fs.statSync(p).isDirectory() && fs.statSync(p).dev !== fs.statSync(__dirname).dev; } catch (e) { return false; } }
@@ -30,7 +31,7 @@ if (fs.existsSync(ARQ)) {
   catch (e) { console.error('Não consegui ler ' + ARQ + '. Corrija ou restaure uma cópia da pasta backups/. Nada foi apagado.', e.message); process.exit(1); }
 }
 let timerGravar = null, ultimoErroGravar = '', ultimaGravacao = 0;
-function gravar() { clearTimeout(timerGravar); timerGravar = setTimeout(gravarAgora, 250); }
+function gravar() { historico.registrar(); clearTimeout(timerGravar); timerGravar = setTimeout(gravarAgora, 250); }
 function gravarAgora() {
   timerGravar = null;
   if (!db.criadoEm) db.criadoEm = new Date().toISOString();
@@ -69,8 +70,19 @@ function backupDiario() {
   const alvo = 'celeiro-' + hojeNoFuso() + '.json';
   if (db.usuarios.length && !fs.existsSync(path.join(BACKUPS, alvo))) copiaDeSeguranca(alvo);
 }
-setInterval(backupDiario, 30 * 60 * 1000);
-setTimeout(backupDiario, 5000);
+/* Histórico permanente: tudo o que muda fica anotado, e cada mês fechado ganha uma cópia que não se apaga */
+function* itensDe(b) {
+  for (const p in b.docs) { const x = b.docs[p]; yield [p, x.s, x.d, { em: x.em, por: x.por }]; }
+  for (const p in b.apagados || {}) if (!b.docs[p]) yield [p, b.apagados[p], null, {}];
+}
+const historico = criarHistorico({
+  app: 'celeiro', dados: DADOS, backups: BACKUPS, fuso: FUSO, itens: () => itensDe(db), seq: () => db.seq, lerCopia: itensDe,
+  nomeDe: id => id === 'jarvis' ? 'JARVIS' : (db.usuarios.find(u => u.id === id) || {}).nome || null,
+  limpar: b => ({ usuarios: b.usuarios.map(u => ({ id: u.id, nome: u.nome })), docs: Object.fromEntries(Object.entries(b.docs).map(([p, x]) => [p, x.d])) })
+});
+function rotinaDiaria() { backupDiario(); historico.virarMes(fecharMes); }
+setInterval(rotinaDiaria, 30 * 60 * 1000);
+setTimeout(rotinaDiaria, 5000);
 
 /* ---------- Utilidades ---------- */
 class Erro extends Error { constructor(m, status, extra) { super(m); this.status = status || 400; this.extra = extra; } }
@@ -191,13 +203,14 @@ app.get('/diagnostico', (req, res) => {
     'Registros guardados .... ' + Object.keys(db.docs).length,
     'Leitura de prints ...... ' + (process.env.ANTHROPIC_API_KEY ? 'ligada (' + MODELO + ')' : 'desligada: falta ANTHROPIC_API_KEY'),
     'Cópias de segurança .... ' + (backups.length ? backups.length + ' (última: ' + backups[backups.length - 1] + ')' : 'nenhuma ainda'),
+    'Histórico .............. ' + historico.resumo(),
     'Servidor ligado em ..... ' + INICIADO.toISOString()
   ].join('\n'));
 });
 
 /* Toda chamada que altera algo precisa do cabeçalho X-Celeiro (bloqueia formulários de outros sites). */
 app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); if (req.method !== 'GET' && req.get('X-Celeiro') !== '1') return res.status(403).json({ erro: 'Requisição recusada.' }); next(); });
-function exigir(req, res, next) { const u = usuarioDe(req); if (!u) return res.status(401).json({ erro: 'Sua sessão terminou. Entre de novo.' }); req.u = u; next(); }
+function exigir(req, res, next) { const u = usuarioDe(req); if (!u) return res.status(401).json({ erro: 'Sua sessão terminou. Entre de novo.' }); req.u = u; historico.como(u, null, next); }
 function exigirAdmin(req, res, next) { if (!req.u.admin) return res.status(403).json({ erro: 'Só o administrador pode fazer isso.' }); next(); }
 const rota = fn => (req, res) => Promise.resolve().then(() => fn(req, res)).catch(e => { if (!(e instanceof Erro)) console.error(e); res.status(e.status || 500).json(Object.assign({ erro: e instanceof Erro ? e.message : 'Erro no servidor.' }, e.extra)); });
 
@@ -432,7 +445,7 @@ function exigirJarvis(req, res, next) {
     falhouLogin(req);
     return res.status(401).json({ erro: 'Chave do JARVIS inválida.' });
   }
-  next();
+  historico.como({ id: 'jarvis' }, 'porta', next);
 }
 function num(v) {
   if (typeof v === 'number') return v;
@@ -445,11 +458,12 @@ const ymDe = iso => String(iso).slice(0, 7);
 const pad = n => String(n).padStart(2, '0');
 function addMes(ym, n) { let [y, m] = ym.split('-').map(Number); m += n; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y + '-' + pad(m); }
 const r2 = v => Math.round(v * 100) / 100;
-function colecao(col) { const l = []; for (const p in db.docs) if (p.startsWith(col + '/')) l.push(Object.assign({}, db.docs[p].d, { id: p.slice(col.length + 1) })); return l; }
-function estadoCeleiro() {
-  const cfg = (db.docs['config/geral'] || {}).d;
+function colecao(col, docs = db.docs) { const l = []; for (const p in docs) if (p.startsWith(col + '/')) l.push(Object.assign({}, docs[p].d, { id: p.slice(col.length + 1) })); return l; }
+/* docs: os dados de agora ou os de uma cópia (fechamento do mês) */
+function estadoCeleiro(docs = db.docs) {
+  const cfg = (docs['config/geral'] || {}).d;
   if (!cfg) throw new Erro('O Celeiro ainda não tem orçamento.', 503);
-  const lanc = colecao('lancamentos').map(l => Object.assign(l, { valor: num(l.valor) })), movs = colecao('movimentos').map(m => Object.assign(m, { valor: num(m.valor) }));
+  const lanc = colecao('lancamentos', docs).map(l => Object.assign(l, { valor: num(l.valor) })), movs = colecao('movimentos', docs).map(m => Object.assign(m, { valor: num(m.valor) }));
   const ideal = cfg.modo === 'ideal', valorItem = it => (ideal && it.ideal != null) ? num(it.ideal) : num(it.valor);
   const caixinhas = cfg.caixinhas || [], fundos = cfg.fundos || [];
   const lancDoMes = ym => lanc.filter(l => ymDe(l.data) === ym);
@@ -459,7 +473,7 @@ function estadoCeleiro() {
   const acharCx = id => caixinhas.find(c => c.id === id);
   const fecha = num((cfg.cartao || {}).fecha) || 2, vence = num((cfg.cartao || {}).vence) || 9;
   const venctoDe = iso => { const p = iso.split('-').map(Number), ym = p[0] + '-' + pad(p[1]); return p[2] > fecha ? addMes(ym, 1) : ym; };
-  return { cfg, lanc, movs, caixinhas, fundos, lancDoMes, depositosNoMes, prevCx, gastoCx, acharCx, venctoDe, vence, saldoFundo: f => soma(movs.filter(m => m.fundo === f), m => m.valor) };
+  return { docs, cfg, lanc, movs, caixinhas, fundos, lancDoMes, depositosNoMes, prevCx, gastoCx, acharCx, venctoDe, vence, saldoFundo: f => soma(movs.filter(m => m.fundo === f), m => m.valor) };
 }
 /* saiu = primeiro mês sem o cliente (a mesma regra da tela) */
 const clienteNoMes = (c, ym) => c.ativo !== false && !(c.saiu && ym >= c.saiu);
@@ -564,9 +578,9 @@ function cartaoCel(cfg, empresa) {
   const aPagar = hoje => { const ab = venctoDe(hoje), ant = addMes(ab, -1); return hoje <= ant + '-' + pad(vence) ? ant : ab; };
   return { venctoDe, periodo, aPagar, vence };
 }
-function ajustesDe(tipo, ref) { return colecao('ajustes').filter(a => a.tipo === tipo && (ref === undefined || a.ref === ref)).sort((a, b) => String(b.em).localeCompare(String(a.em))); }
+function ajustesDe(tipo, ref, docs) { return colecao('ajustes', docs).filter(a => a.tipo === tipo && (ref === undefined || a.ref === ref)).sort((a, b) => String(b.em).localeCompare(String(a.em))); }
 function faturaCel(e, ymV, empresa) {
-  const c = cartaoCel(e.cfg, empresa), compras = e.lanc.filter(l => l.forma === (empresa ? 'credito_empresa' : 'credito') && c.venctoDe(String(l.data)) === ymV), aj = ajustesDe('fatura', (empresa ? 'empresa@' : '') + ymV)[0];
+  const c = cartaoCel(e.cfg, empresa), compras = e.lanc.filter(l => l.forma === (empresa ? 'credito_empresa' : 'credito') && c.venctoDe(String(l.data)) === ymV), aj = ajustesDe('fatura', (empresa ? 'empresa@' : '') + ymV, e.docs)[0];
   const total = aj ? num(aj.valor) + soma(compras.filter(l => l.data > aj.data), l => l.valor) : soma(compras, l => l.valor);
   return { vencimento: ymV + '-' + pad(c.vence), periodo: c.periodo(ymV), compras, total: r2(total), informada: aj ? { valor: r2(num(aj.valor)), em: aj.data, por: aj.por || '' } : null };
 }
@@ -809,6 +823,44 @@ jarvis.get('/recebimentos', rota((req, res) => {
     .sort((a, b) => (b.ativo - a.ativo) || (a.dia || 99) - (b.dia || 99) || String(a.nome).localeCompare(String(b.nome)));
   res.json({ mes: ym, clientes: cs, avulsos: rb.avulsos });
 }));
+const PODE = () => () => true;
+/* Registro permanente (historico.js): mudanças por período, um mês inteiro, e as cópias guardadas por mês */
+const mesOk = m => { if (!/^\d{4}-\d{2}$/.test(m || '')) throw new Erro('Mês no formato AAAA-MM.'); return m; };
+jarvis.get('/historico', rota((req, res) => {
+  const q = req.query, todos = historico.meses(), de = String(q.de || ''), ate = String(q.ate || ''), busca = normNome(q.busca), limite = Math.max(1, Math.min(5000, parseInt(q.limite, 10) || 200));
+  const dia = l => l.dia || new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(new Date(l.em));
+  let l = [];
+  for (const ym of todos) if ((!de || ym >= de.slice(0, 7)) && (!ate || ym <= ate.slice(0, 7))) l = l.concat(historico.lerMes(ym, PODE(req)));
+  l = l.filter(x => (!de || dia(x) >= de) && (!ate || dia(x) <= ate) && (!q.item || x.item.startsWith(String(q.item))) && (!q.acao || x.acao === q.acao) && (!busca || normNome(JSON.stringify(x)).includes(busca)));
+  res.json({ meses: todos, total: l.length, mudancas: l.slice(-limite) });
+}));
+jarvis.get('/historico/:mes', rota((req, res) => res.json({ mes: req.params.mes, mudancas: historico.lerMes(mesOk(req.params.mes), PODE(req)) })));
+jarvis.get('/fechamentos/:mes', rota((req, res) => {
+  const arq = path.join(historico.MENSAL, 'fechamento-' + mesOk(req.params.mes) + '.json');
+  if (!fs.existsSync(arq)) throw new Erro('Não há fechamento de ' + req.params.mes + '.', 404);
+  res.json(JSON.parse(fs.readFileSync(arq, 'utf8')));
+}));
+jarvis.get('/mensais', rota((req, res) => res.json({ copias: historico.mensais() })));
+jarvis.get('/mensais/:nome', rota((req, res) => {
+  if (!historico.mensais().includes(req.params.nome)) throw new Erro('Cópia não encontrada.', 404);
+  res.json(JSON.parse(fs.readFileSync(path.join(historico.MENSAL, req.params.nome), 'utf8')));
+}));
+/* Foto do mês que terminou, como ele estava na virada: orçamento, gasto, clientes, custos, saldos, faturas e reservas.
+   Mudar um valor depois não altera a foto. Gasto lançado com atraso não está nela: para isso, os lançamentos */
+function fecharMes(b, ym) {
+  const e = estadoCeleiro(b.docs), ideal = e.cfg.modo === 'ideal', receb = (b.docs['recebimentos/' + ym] || {}).d || {}, itens = receb.itens || {}, avulsos = receb.avulsos || [];
+  const ult = (t, r) => { const a = ajustesDe(t, r, b.docs)[0]; return a ? { valor: r2(num(a.valor)), informadoEm: a.data } : null; };
+  const caixinhas = e.caixinhas.map(cx => ({ id: cx.id, nome: cx.nome, tipo: cx.tipo, previsto: r2(e.prevCx(cx)), gasto: r2(e.gastoCx(cx, ym)),
+    itens: (cx.itens || []).map(it => ({ nome: it.nome, valor: r2((ideal && it.ideal != null) ? num(it.ideal) : num(it.valor)), forma: it.paraFundo ? null : formaPadraoCel(cx, it) })) }));
+  const clientes = colecao('clientes', b.docs).filter(c => clienteNoMes(c, ym)).map(c => ({ id: c.id, nome: c.nome, valor: r2(num(c.valor)), dia: c.dia || null, tipo: c.tipo || null, situacao: itens[c.id] || 'pendente' }));
+  const cobrados = clientes.filter(c => c.situacao !== 'isento'), fatura = emp => { const f = faturaCel(e, ym, emp); return { vencimento: f.vencimento, total: f.total }; };
+  return { mes: ym, feitoEm: new Date().toISOString(), modo: e.cfg.modo || 'minimo',
+    casa: { previsto: r2(soma(caixinhas, c => c.previsto)), gasto: r2(soma(e.lancDoMes(ym), l => l.valor)), caixinhas },
+    crown: { previsto: r2(soma(cobrados, c => c.valor) + soma(avulsos, a => num(a.valor))), recebido: r2(soma(cobrados.filter(c => c.situacao === 'recebido'), c => c.valor) + soma(avulsos.filter(a => a.recebido), a => num(a.valor))),
+      clientes, avulsos, custos: (e.cfg.custosEmpresa || []).map(c => ({ nome: c.nome, valor: r2(num(c.valor)), cartao: !!c.cartao })), totalCustos: r2(soma(e.cfg.custosEmpresa || [], c => num(c.valor))) },
+    faturas: { pessoal: fatura(false), empresarial: fatura(true) }, saldos: { casa: ult('saldo', 'casa'), crown: ult('saldo', 'crown') },
+    reservas: e.fundos.map(f => ({ nome: f.nome, saldo: r2(e.saldoFundo(f.id)), meta: num(f.meta) || null })), contasFuturas: e.cfg.futuras || [] };
+}
 app.use('/api/jarvis', jarvis);
 
 app.use((req, res) => res.status(404).type('text').send('Página não encontrada.'));
