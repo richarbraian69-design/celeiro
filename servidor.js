@@ -272,14 +272,15 @@ app.post('/api/ler-print', exigir, express.json({ limit: '30mb' }), rota(async (
     contadas: lida.contadas
   });
 }));
-/* Uma leitura. Erro passageiro vai com "repetir" (e "espera", em segundos): o site tenta de novo sozinho */
+/* NÃO force a ferramenta (tool_choice 'tool' ou 'any'): o Sonnet 5.5 recusa com erro 400 e nenhum print é lido. O texto do pedido já manda usá-la.
+   Uma leitura. Erro passageiro vai com "repetir" (e "espera", em segundos): o site tenta de novo sozinho */
 async function lerComClaude(conteudo, ctl) {
   let r;
   try {
     r = await fetch(process.env.CELEIRO_ANTHROPIC_URL || 'https://api.anthropic.com/v1/messages', {
       method: 'POST', signal: ctl.signal,
       headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODELO, max_tokens: 16000, tools: [FERRAMENTA], tool_choice: { type: 'tool', name: 'registrar_linhas' }, messages: [{ role: 'user', content: conteudo }] })
+      body: JSON.stringify({ model: MODELO, max_tokens: 16000, tools: [FERRAMENTA], tool_choice: { type: 'auto' }, messages: [{ role: 'user', content: conteudo }] })
     });
   } catch (e) { throw new Erro(ctl.signal.aborted ? 'A leitura demorou demais. Tente de novo só com esse print.' : 'Não consegui falar com o Claude agora. Tente de novo.', 502, ctl.signal.aborted ? null : { repetir: true }); }
   const j = await r.json().catch(() => ({}));
@@ -289,6 +290,7 @@ async function lerComClaude(conteudo, ctl) {
     if (r.status === 429) throw new Erro('Muitas leituras seguidas. Espere um pouco e tente de novo.', 429, { repetir: true, espera: Math.min(60, Number(r.headers.get('retry-after')) || 0) });
     if (r.status === 400 && /credit|billing/i.test(JSON.stringify(j))) throw new Erro('A conta da API da Anthropic está sem crédito.', 502);
     if (r.status === 404) throw new Erro('O modelo ' + MODELO + ' não está disponível nessa chave. Ajuste ANTHROPIC_MODELO no Railway.', 502);
+    if (r.status === 400) throw new Erro('O Claude recusou o pedido do Celeiro. Se acontecer com todos os prints, é erro do app: avise o JARVIS.', 502);
     throw new Erro('O Claude não conseguiu ler o print agora. Tente de novo.', 502, r.status >= 500 ? { repetir: true } : null);
   }
   if (j.stop_reason === 'max_tokens') throw new Erro('Esse print tem linhas demais para uma leitura só. Corte em dois prints e mande de novo.', 502);
@@ -299,7 +301,10 @@ async function lerComClaude(conteudo, ctl) {
     const texto = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
     const m = texto.match(/\{[\s\S]*\}/) || texto.match(/\[[\s\S]*\]/);
     try { const v = m ? JSON.parse(m[0]) : null; entrada = Array.isArray(v) ? { linhas: v } : (v || {}); } catch (e) { entrada = {}; }
-    if (!entrada.linhas && !entrada.gastos) console.error('[print] resposta sem linhas: ' + texto.slice(0, 300));
+    if (!entrada.linhas && !entrada.gastos) {
+      console.error('[print] resposta sem linhas (' + j.stop_reason + '): ' + texto.slice(0, 300));
+      throw new Erro('O Claude respondeu sem a lista de gastos.', 502, { repetir: true });
+    }
   }
   let linhas = Array.isArray(entrada.linhas) ? entrada.linhas : (Array.isArray(entrada.gastos) ? entrada.gastos.map(g => Object.assign({ tipo: 'gasto' }, g)) : []);
   linhas = linhas.filter(l => l && Number(l.valor) > 0).map(l => Object.assign({}, l, { tipo: TIPOS_LINHA.includes(l.tipo) ? l.tipo : 'gasto' }));
@@ -456,6 +461,8 @@ function estadoCeleiro() {
   const venctoDe = iso => { const p = iso.split('-').map(Number), ym = p[0] + '-' + pad(p[1]); return p[2] > fecha ? addMes(ym, 1) : ym; };
   return { cfg, lanc, movs, caixinhas, fundos, lancDoMes, depositosNoMes, prevCx, gastoCx, acharCx, venctoDe, vence, saldoFundo: f => soma(movs.filter(m => m.fundo === f), m => m.valor) };
 }
+/* saiu = primeiro mês sem o cliente (a mesma regra da tela) */
+const clienteNoMes = (c, ym) => c.ativo !== false && !(c.saiu && ym >= c.saiu);
 function linhaLanc(l, e) { return { id: l.id, data: l.data, desc: l.desc || '', valor: r2(l.valor), forma: l.forma || '', caixinha: (e.acharCx(l.caixinha) || {}).nome || 'Sem caixinha', por: l.por || '' }; }
 function acharCaixinha(e, nome) {
   const n = normNome(nome); if (!n) throw new Erro('Diga a caixinha do gasto.');
@@ -474,7 +481,7 @@ jarvis.get('/clientes', rota((req, res) => {
   // Só leitura: clientes ativos da Crown com valor, dia de pagamento e situação no mês (para a cobrança mensal).
   const hoje = hojeNoFuso(), ym = /^\d{4}-\d{2}$/.test(req.query.mes || '') ? req.query.mes : ymDe(hoje);
   const receb = (db.docs['recebimentos/' + ym] || {}).d || { itens: {} };
-  res.json({ hoje, mes: ym, clientes: colecao('clientes').filter(c => c.ativo !== false)
+  res.json({ hoje, mes: ym, clientes: colecao('clientes').filter(c => clienteNoMes(c, ym))
     .map(c => ({ nome: c.nome, valor: r2(num(c.valor)), dia: (parseInt(String(c.dia || '').replace(/\D/g, ''), 10) || null), tipo: c.tipo || null, grupo: c.grupo || null, situacao: (receb.itens || {})[c.id] || 'pendente' }))
     .sort((a, b) => (a.dia || 99) - (b.dia || 99) || String(a.nome).localeCompare(String(b.nome))) });
 }));
@@ -490,7 +497,7 @@ jarvis.get('/resumo', rota((req, res) => {
     noMes: r2(soma(e.movs.filter(m => m.fundo === f.id && ymDe(m.data) === ym && m.tipo !== 'ajuste'), m => m.valor)), abaixoDoPiso: !!(f.piso && e.saldoFundo(f.id) < num(f.piso)) }));
   const receb = (db.docs['recebimentos/' + ym] || {}).d || { itens: {}, avulsos: [] };
   let fatPrev = 0, fatRec = 0, pendentes = [];
-  colecao('clientes').filter(c => c.ativo !== false).forEach(c => {
+  colecao('clientes').filter(c => clienteNoMes(c, ym)).forEach(c => {
     const st = (receb.itens || {})[c.id] || 'pendente'; if (st === 'isento') return;
     fatPrev += num(c.valor); if (st === 'recebido') fatRec += num(c.valor); else pendentes.push({ nome: c.nome, valor: r2(num(c.valor)) });
   });
@@ -518,7 +525,7 @@ jarvis.post('/lancamentos', rota((req, res) => {
   const data = b.data ? String(b.data) : hojeNoFuso();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Erro('Data no formato AAAA-MM-DD.');
   const forma = String(b.forma || 'pix');
-  if (!['credito', 'debito', 'pix', 'boleto', 'dinheiro'].includes(forma)) throw new Erro('Forma: credito, debito, pix, boleto ou dinheiro.');
+  if (!FORMAS.includes(forma)) throw new Erro('Forma: ' + FORMAS.join(', ') + '.');
   const cx = acharCaixinha(e, b.caixinha), desc = String(b.desc || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 140);
   const id = novoId('j'), p = caminho('lancamentos', id);
   escrever(p, { valor, data, desc, caixinha: cx.id, forma, criado: new Date().toISOString(), por: 'JARVIS' }, 'jarvis');
@@ -529,7 +536,7 @@ jarvis.post('/lancamentos', rota((req, res) => {
    Lançamentos (corrigir e apagar), caixinhas e itens, reservas e movimentos, saldos e fatura informados,
    clientes e recebimentos, contas do mês. Tudo fica gravado com por 'jarvis' (e "JARVIS" no campo por/editadoPor
    que a tela mostra). Usuários, senhas e importar/exportar continuam só na tela. ── */
-const FORMAS = ['credito', 'debito', 'pix', 'boleto', 'dinheiro'];
+const FORMAS = ['credito', 'credito_empresa', 'debito', 'pix', 'boleto', 'dinheiro'];
 const TIPOS_CLIENTE = ['trafego', 'trafego_post', 'post', 'outro'];
 const STATUS_REC = ['pendente', 'recebido', 'isento'];
 function uidCel() { return crypto.randomBytes(6).toString('base64url').replace(/[-_]/g, 'x').slice(0, 8).toLowerCase(); }
@@ -549,21 +556,22 @@ function acharPorNomeCel(lista, nome, oque) {
 function docOu404(col, id, oque) { const p = caminho(col, id); if (!db.docs[p]) throw new Erro(oque + ' não encontrado.', 404); return p; }
 /* as mesmas contas da tela para a fatura e as contas do mês */
 function diasNoMesCel(ym) { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
-function cartaoCel(cfg) {
-  const fecha = num((cfg.cartao || {}).fecha) || 2, vence = num((cfg.cartao || {}).vence) || 9, seguinte = vence <= fecha;
+/* empresa = true: o cartão empresarial, pago pela conta da Crown (cfg.cartaoEmpresa) */
+function cartaoCel(cfg, empresa) {
+  const c = (empresa ? cfg.cartaoEmpresa : cfg.cartao) || {}, fecha = num(c.fecha) || (empresa ? 25 : 2), vence = num(c.vence) || (empresa ? 1 : 9), seguinte = vence <= fecha;
   const venctoDe = iso => { const p = String(iso).split('-').map(Number), ym = p[0] + '-' + pad(p[1]); const fech = p[2] > Math.min(fecha, diasNoMesCel(ym)) ? addMes(ym, 1) : ym; return seguinte ? addMes(fech, 1) : fech; };
   const periodo = ymV => { const ymF = seguinte ? addMes(ymV, -1) : ymV, ymI = addMes(ymF, -1); const d = new Date(ymI + '-' + pad(Math.min(fecha, diasNoMesCel(ymI))) + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return [d.toISOString().slice(0, 10), ymF + '-' + pad(Math.min(fecha, diasNoMesCel(ymF)))]; };
   const aPagar = hoje => { const ab = venctoDe(hoje), ant = addMes(ab, -1); return hoje <= ant + '-' + pad(vence) ? ant : ab; };
   return { venctoDe, periodo, aPagar, vence };
 }
 function ajustesDe(tipo, ref) { return colecao('ajustes').filter(a => a.tipo === tipo && (ref === undefined || a.ref === ref)).sort((a, b) => String(b.em).localeCompare(String(a.em))); }
-function faturaCel(e, ymV) {
-  const c = cartaoCel(e.cfg), compras = e.lanc.filter(l => l.forma === 'credito' && c.venctoDe(String(l.data)) === ymV), aj = ajustesDe('fatura', ymV)[0];
+function faturaCel(e, ymV, empresa) {
+  const c = cartaoCel(e.cfg, empresa), compras = e.lanc.filter(l => l.forma === (empresa ? 'credito_empresa' : 'credito') && c.venctoDe(String(l.data)) === ymV), aj = empresa ? null : ajustesDe('fatura', ymV)[0];
   const total = aj ? num(aj.valor) + soma(compras.filter(l => l.data > aj.data), l => l.valor) : soma(compras, l => l.valor);
   return { vencimento: ymV + '-' + pad(c.vence), periodo: c.periodo(ymV), compras, total: r2(total), informada: aj ? { valor: r2(num(aj.valor)), em: aj.data, por: aj.por || '' } : null };
 }
 function formaPadraoCel(cx, it) { return it.forma || (cx.tipo === 'fixa' ? 'boleto' : 'credito'); }
-function ehContaCel(cx, it) { if (!it || it.paraFundo || !it.id) return false; return it.conta != null ? !!it.conta : (cx.tipo === 'fixa' && formaPadraoCel(cx, it) !== 'credito'); }
+function ehContaCel(cx, it) { if (!it || it.paraFundo || !it.id) return false; return it.conta != null ? !!it.conta : (cx.tipo === 'fixa' && !/^credito/.test(formaPadraoCel(cx, it))); }
 function contasDoMesCel(e, ym) {
   const marcas = ajustesDe('conta-paga'), r = [];
   e.caixinhas.forEach(cx => (cx.itens || []).forEach(it => {
@@ -748,9 +756,9 @@ jarvis.delete('/ajustes/:id', rota((req, res) => {
   res.json({ ok: true, apagado: Object.assign({ id: req.params.id }, d) });
 }));
 jarvis.get('/fatura', rota((req, res) => {
-  const e = estadoCeleiro(), c = cartaoCel(e.cfg), ymV = /^\d{4}-\d{2}$/.test(req.query.vencimento || '') ? req.query.vencimento : c.aPagar(hojeNoFuso()), f = faturaCel(e, ymV);
+  const empresa = req.query.cartao === 'empresa', e = estadoCeleiro(), c = cartaoCel(e.cfg, empresa), ymV = /^\d{4}-\d{2}$/.test(req.query.vencimento || '') ? req.query.vencimento : c.aPagar(hojeNoFuso()), f = faturaCel(e, ymV, empresa);
   res.json(Object.assign({}, f, { compras: f.compras.sort((a, b) => String(b.data).localeCompare(String(a.data))).map(l => linhaLanc(l, e)), somaCompras: r2(soma(f.compras, l => l.valor)),
-    proxima: faturaCel(e, addMes(ymV, 1)).total }));
+    proxima: faturaCel(e, addMes(ymV, 1), empresa).total }));
 }));
 /* Clientes da Crown e os recebimentos do mês (recebimentos/AAAA-MM, como a tela grava) */
 function clienteDoc(nome, todos) { const l = colecao('clientes').filter(c => todos || c.ativo !== false); return acharPorNomeCel(l, nome, 'Cliente'); }
@@ -768,7 +776,8 @@ jarvis.patch('/clientes/:cliente', rota((req, res) => {
   if (b.valor !== undefined) d.valor = valorCel(b.valor);
   if (b.dia !== undefined) { const n = parseInt(String(b.dia || '').replace(/\D/g, ''), 10); d.dia = n >= 1 && n <= 31 ? n : null; }
   if (b.tipo !== undefined) { if (!TIPOS_CLIENTE.includes(b.tipo)) throw new Erro('Tipo: ' + TIPOS_CLIENTE.join(', ') + '.'); d.tipo = b.tipo; d.grupo = b.tipo === 'outro' ? 'outros' : 'agencia'; }
-  if (b.ativo !== undefined) d.ativo = !!b.ativo;
+  if (b.ativo !== undefined) { d.ativo = !!b.ativo; if (d.ativo) d.saiu = null; }
+  if (b.saiu !== undefined) { if (b.saiu && !/^\d{4}-\d{2}$/.test(b.saiu)) throw new Erro('Mês da saída no formato AAAA-MM.'); d.saiu = b.saiu || null; d.ativo = true; }
   escrever(p, d, 'jarvis');
   res.json({ ok: true, antes, cliente: Object.assign({ id: c.id }, d) });
 }));

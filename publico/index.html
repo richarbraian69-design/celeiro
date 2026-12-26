@@ -301,10 +301,6 @@ body{margin:0;min-height:100vh;min-height:100dvh}
 .ap .seg button{min-height:30px;padding:0 14px;border:0;border-radius:var(--r-pilula);background:transparent;color:var(--texto);font-size:13px;line-height:18px;font-weight:600;letter-spacing:-.006em;cursor:pointer;transition:background var(--t-medio) var(--mola),box-shadow var(--t-medio)}
 .ap .seg button[aria-pressed="true"]{background:var(--seg-sel);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
 .ap .filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.ap .seg-meses{align-items:center}
-.ap .seg-meses select.campo{width:auto;min-height:30px;padding:0 22px 0 8px;font-size:13px;font-weight:600;background-color:transparent;background-position:right 4px center;box-shadow:none;text-align:center}
-.ap .seg-meses button{min-width:32px;font-size:15px}
-.ap .seg-meses button:disabled{opacity:.35;cursor:default}
 .ap .seg-rot{align-self:center;padding:0 8px;font-size:13px;color:var(--texto-2)}
 .ap .aj-form{display:grid;gap:20px;min-width:0}
 .ap .aj-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;line-height:20px;font-weight:400;color:var(--texto)}
@@ -400,13 +396,29 @@ body{margin:0;min-height:100vh;min-height:100dvh}
 .ap .st-sel.st-atrasado{color:var(--vermelho-tx);font-weight:600}
 .ap .st-sel.st-recebido{color:var(--texto-2)}
 .ap .tab-cli tr.ocultos td{text-align:center;padding:10px;opacity:1;box-shadow:none;background:transparent}
-.ap .tab-proj td:first-child,.ap .tab-proj th:first-child{position:sticky;left:0;z-index:1;white-space:nowrap;background:var(--fundo-agrupado-2)}
-.ap .tab-proj td small.sub{display:block;font-size:12px;color:var(--texto-2);font-weight:400}
-.ap .tab-proj th small{display:block;font-weight:600;color:var(--destaque-tx)}
-.ap .tab-proj tr.forte td{font-weight:600}
-.ap .tab-proj td.neg{color:var(--vermelho-tx)}
-.ap .tab-proj tr.grupo-t td{padding-top:18px;font-size:13px;font-weight:600;color:var(--texto-2);border-top:0}
-.ap .tab-proj small.nota-proj{display:block;white-space:nowrap;margin-left:auto;line-height:1.35;margin-top:2px}
+.ap .pj-frase{margin:0;font-size:22px;line-height:28px;font-weight:700;text-wrap:balance}
+.ap .pj-topo{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end;justify-content:space-between}
+.ap .pj-topo > div:first-child{flex:1 1 320px;display:grid;gap:4px}
+.ap .pj-contas{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.ap .pj-contas .cartao{align-content:start}
+.ap .pj-mes + .pj-mes{border-top:.5px solid var(--separador)}
+.ap .pj-mes summary,.ap .pj-cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,120px) minmax(84px,120px) 14px;gap:12px;align-items:center;padding:0 16px}
+.ap .pj-cab{min-height:34px;font-size:13px;font-weight:600;color:var(--texto-2);border-bottom:.5px solid var(--separador)}
+.ap .pj-mes summary{min-height:48px;list-style:none;cursor:pointer;font-size:15px}
+.ap .pj-mes summary::-webkit-details-marker{display:none}
+.ap .pj-mes summary b,.ap .pj-cab span + span{text-align:right;font-variant-numeric:tabular-nums}
+.ap .pj-mes summary b{font-weight:600}
+.ap .pj-mes b.neg{color:var(--vermelho-tx)}
+.ap .pj-mes summary::after,.ap .pj-mais > summary::after{content:"";width:7px;height:7px;justify-self:end;border-right:2px solid var(--texto-2);border-bottom:2px solid var(--texto-2);transform:rotate(-45deg);transition:transform var(--t-medio) var(--mola)}
+.ap .pj-mes[open] summary::after,.ap .pj-mais[open] > summary::after{transform:rotate(45deg)}
+.ap .pj-det{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 32px;padding:4px 16px 14px}
+.ap .pj-det .rot{margin:8px 0 0}
+.ap .pj-det .linhas > div{min-height:36px;padding:7px 0}
+.ap .pj-mais > summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 16px;list-style:none;cursor:pointer;font-size:15px;font-weight:600}
+.ap .pj-mais > summary::-webkit-details-marker{display:none}
+.ap .pj-mais > div{padding:2px 16px 16px;display:grid;gap:14px}
+.ap .pj-mais + .pj-mais{border-top:.5px solid var(--separador)}
+.ap .tab-saiu small{display:block}
 .ap .premissas{margin:0;padding-left:20px;display:grid;gap:8px;max-width:72ch;font-size:15px;line-height:20px;color:var(--texto-2)}
 
 /* ---------- cartões de número e listas de valores ---------- */
@@ -435,9 +447,6 @@ body{margin:0;min-height:100vh;min-height:100dvh}
 .ap .faixa b{font-weight:600}
 .ap .faixa.cinza{background:var(--fundo-agrupado-2);color:var(--texto-2)}
 .ap .faixa.cinza::before{display:none}
-.ap .faixa.partida{align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
-.ap .faixa.partida b{color:var(--texto)}
-.ap .faixa.partida ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
 .ap .carregando{display:grid;place-items:center;gap:14px;padding:48px 16px;color:var(--texto-2);text-align:center}
 .ap .carregando .iso{width:min(220px,60vw)}
 .ap .carregando .forma{text-align:left;width:min(520px,100%)}
@@ -691,14 +700,12 @@ body{margin:0;min-height:100vh;min-height:100dvh}
   .ap .chip{flex:none}
   .ap .filtros{gap:8px 14px}
   .ap .filtros .seg{flex-wrap:wrap;max-width:100%;min-width:0}
-  .ap .seg-meses select.campo{max-width:calc(100vw - 150px);text-overflow:ellipsis}
   .ap .grade.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ap .filtro-cx{width:100%}
   .ap .filtro-cx select.campo{flex:1;max-width:none;min-width:0}
   .ap .cx-resumo .btn{margin-left:0}
   .ap .hb{grid-template-columns:minmax(0,1fr);gap:5px}
   .ap .colunas{height:170px}
-  .ap .tab-proj td:first-child,.ap .tab-proj th:first-child{white-space:normal;min-width:128px;max-width:150px}
   .ap .campos > label{grid-template-columns:minmax(0,1fr) minmax(112px,56%)}
 }
 
@@ -1027,7 +1034,7 @@ var VISTAS = [
   ['inicio','Resumo','inicio'],['lancamentos','Lançamentos','lanc'],['caixinhas','Caixinhas','cx'],['cartao','Cartão','cartao'],['ajustar','Ajustar finanças','ajustar'],
   ['celeiro','Reservas','celeiro'],['empresa','Crown','empresa'],['projecoes','Projeções','projecoes'],['graficos','Gráficos','graficos'],['ajustes','Ajustes','ajustes']
 ];
-var FORMAS = {credito:'Crédito',debito:'Débito',pix:'Pix',boleto:'Boleto',dinheiro:'Dinheiro'};
+var FORMAS = {credito:'Crédito pessoal',credito_empresa:'Crédito empresarial',debito:'Débito',pix:'Pix',boleto:'Boleto',dinheiro:'Dinheiro'};
 var TIPOS_CLIENTE = {trafego:'Tráfego',trafego_post:'Tráfego + posts',post:'Só posts',outro:'Fora da divisão'};
 var STATUS_REC = {pendente:'A receber',recebido:'Recebido',isento:'Isento (indicação)'};
 var PESSOAS = [['richar','Richar (pró-labore)'],['gustavo','Gustavo (edição)'],['fuca','Juliano Fuca'],['ferramentas','Ferramentas'],['reserva','Reserva da Crown']];
@@ -1091,14 +1098,17 @@ function depositosNoMes(fundoId, ym){ return soma(S.movs.filter(function(m){ ret
 function liquidoNoMes(fundoId, ym){ return soma(S.movs.filter(function(m){ return m.fundo===fundoId && ymDe(m.data)===ym && m.tipo!=='ajuste'; }), function(m){return m.valor;}); }
 /* ---------- Ajustes de saldo ---------- */
 function ultimoAjuste(tipo, ref){ var l=S.ajustes.filter(function(a){ return a.tipo===tipo && a.ref===ref; }).sort(function(a,b){ return String(b.em).localeCompare(String(a.em)); }); return l[0]||null; }
-function comprasFatura(ymV){ return soma(compraDaFatura(ymV),function(l){return l.valor;}); }
+function comprasFatura(ymV,k){ return soma(compraDaFatura(ymV,k),function(l){return l.valor;}); }
 /* Fatura informada: o valor que o banco mostrava no dia, mais as compras com data DEPOIS desse dia. Compra de antes, lançada só depois, já estava no valor do banco. */
-function faturaTotal(ymV){ var a=ultimoAjuste('fatura',ymV); if(!a) return comprasFatura(ymV); return num(a.valor)+soma(compraDaFatura(ymV).filter(function(l){ return l.data>a.data; }),function(l){ return l.valor; }); }
-function ymFaturaAPagar(){ var hj=hoje(), ab=venctoDe(hj), ant=addMes(ab,-1); return hj<=dataVencto(ant) ? ant : ab; }
+/* O valor informado em Ajustar finanças é o do cartão pessoal; a fatura empresarial é a soma do que foi lançado nela */
+function faturaTotal(ymV,k){ if(k==='empresa') return comprasFatura(ymV,k); var a=ultimoAjuste('fatura',ymV); if(!a) return comprasFatura(ymV); return num(a.valor)+soma(compraDaFatura(ymV).filter(function(l){ return l.data>a.data; }),function(l){ return l.valor; }); }
+function ymFaturaAPagar(k){ var hj=hoje(), ab=venctoDe(hj,k), ant=addMes(ab,-1); return hj<=dataVencto(ant,k) ? ant : ab; }
 function gastoNormalCartaoEstimado(){
   var t=0; (cfg().caixinhas||[]).forEach(function(cx){ (cx.itens||[]).forEach(function(it){ if(!it.paraFundo && formaPadrao(cx,it)==='credito') t+=valorItem(it); }); });
   return t;
 }
+/* Parte do orçamento da casa paga no cartão empresarial: sai da conta da Crown */
+function orcCartaoEmpresa(vItem){ return soma(cfg().caixinhas||[],function(cx){ return soma(cx.itens||[],function(it){ return !it.paraFundo && formaPadrao(cx,it)==='credito_empresa' ? (vItem||valorItem)(it) : 0; }); }); }
 function gastoNormalCartao(){ var n=num(cfg().cartao&&cfg().cartao.normal); return n>0 ? n : gastoNormalCartaoEstimado(); }
 function gastoCx(cx, ym){
   var g = soma(lancDoMes(ym).filter(function(l){return l.caixinha===cx.id;}), function(l){return l.valor;});
@@ -1113,11 +1123,16 @@ function tagCx(id){ var c=acharCx(id); return c ? '<span class="tag" style="--t:
 
 // Cartão: compras até o dia de fechamento entram na fatura que vence no mesmo mês
 /* Se o vencimento cai num dia antes do fechamento (fecha 28, vence 5), a fatura vence no mês seguinte ao fechamento */
-function venceMesSeguinte(){ return (num(cfg().cartao.vence)||9) <= (num(cfg().cartao.fecha)||2); }
-function venctoDe(iso){ var f=num(cfg().cartao.fecha)||2; var p=iso.split('-').map(Number); var ym=p[0]+'-'+pad(p[1]); var fech=p[2]>Math.min(f,diasNoMes(ym)) ? addMes(ym,1) : ym; return venceMesSeguinte() ? addMes(fech,1) : fech; }
-function periodoFatura(ymV){ var f=num(cfg().cartao.fecha)||2, ymF=venceMesSeguinte()?addMes(ymV,-1):ymV, ymI=addMes(ymF,-1); var ini=somaDias(ymI+'-'+pad(Math.min(f,diasNoMes(ymI))),1); var fim=ymF+'-'+pad(Math.min(f,diasNoMes(ymF))); return [ini,fim]; }
-function compraDaFatura(ymV){ return S.lanc.filter(function(l){ return l.forma==='credito' && venctoDe(l.data)===ymV; }); }
-function dataVencto(ymV){ return ymV+'-'+pad(num(cfg().cartao.vence)||9); }
+/* Dois cartões: o pessoal sai da conta da casa; o empresarial, da conta da Crown. Sem dizer qual, é o pessoal */
+var CARTOES={pessoal:{nome:'Cartão pessoal',curto:'pessoal',forma:'credito'},empresa:{nome:'Cartão empresarial',curto:'empresarial',forma:'credito_empresa'}};
+function ehCredito(forma){ return forma==='credito' || forma==='credito_empresa'; }
+function cartaoDaForma(forma){ return forma==='credito_empresa' ? 'empresa' : 'pessoal'; }
+function diasCartao(k){ var c=(k==='empresa' ? cfg().cartaoEmpresa : cfg().cartao)||{}; return {fecha:num(c.fecha)||(k==='empresa'?25:2), vence:num(c.vence)||(k==='empresa'?1:9)}; }
+function venceMesSeguinte(k){ var d=diasCartao(k); return d.vence<=d.fecha; }
+function venctoDe(iso,k){ var f=diasCartao(k).fecha; var p=iso.split('-').map(Number); var ym=p[0]+'-'+pad(p[1]); var fech=p[2]>Math.min(f,diasNoMes(ym)) ? addMes(ym,1) : ym; return venceMesSeguinte(k) ? addMes(fech,1) : fech; }
+function periodoFatura(ymV,k){ var f=diasCartao(k).fecha, ymF=venceMesSeguinte(k)?addMes(ymV,-1):ymV, ymI=addMes(ymF,-1); var ini=somaDias(ymI+'-'+pad(Math.min(f,diasNoMes(ymI))),1); var fim=ymF+'-'+pad(Math.min(f,diasNoMes(ymF))); return [ini,fim]; }
+function compraDaFatura(ymV,k){ var forma=CARTOES[k||'pessoal'].forma; return S.lanc.filter(function(l){ return l.forma===forma && venctoDe(l.data,k)===ymV; }); }
+function dataVencto(ymV,k){ return ymV+'-'+pad(diasCartao(k).vence); }
 
 // Fundos do celeiro
 function saldoFundo(id){ return soma(S.movs.filter(function(m){return m.fundo===id;}), function(m){return m.valor;}); }
@@ -1127,7 +1142,9 @@ function acharFundo(id){ return fundos().filter(function(f){return f.id===id;})[
 // Crown
 function lerDia(v){ var n=parseInt(String(v||'').replace(/\D/g,''),10); return n>=1&&n<=31 ? n : null; }
 function diaCliente(c){ return lerDia(c&&c.dia); }
-function clientesAtivos(){ return S.clientes.filter(function(c){ return c.ativo!==false; }).sort(function(a,b){ return (a.grupo===b.grupo?0:(a.grupo==='agencia'?-1:1)) || (b.valor-a.valor) || String(a.nome).localeCompare(b.nome); }); }
+/* saiu = primeiro mês sem o cliente (AAAA-MM): antes dele tudo continua como estava */
+function clienteNoMes(c,ym){ return c.ativo!==false && !(c.saiu && ym>=c.saiu); }
+function clientesAtivos(ym){ ym=ym||S.mes; return S.clientes.filter(function(c){ return clienteNoMes(c,ym); }).sort(function(a,b){ return (a.grupo===b.grupo?0:(a.grupo==='agencia'?-1:1)) || (b.valor-a.valor) || String(a.nome).localeCompare(b.nome); }); }
 function statusCliente(c){ var it=S.receb && S.receb.itens && S.receb.itens[c.id]; return it || 'pendente'; }
 function avulsos(){ return (S.receb && S.receb.avulsos) || []; }
 function faturamento(){
@@ -1145,7 +1162,7 @@ function faturamentoDetalhe(sk){
     if(st!=='recebido'){ d.pendente+=valor; return; }
     if(sk && quando && quando>(sk.em||sk.data)) d.recebidoDepois+=valor; else d.recebidoAntes+=valor;
   }
-  clientesAtivos().forEach(function(c){ conta(num(c.valor),itens[c.id]||'pendente',q[c.id]); });
+  clientesAtivos(ymDe(hoje())).forEach(function(c){ conta(num(c.valor),itens[c.id]||'pendente',q[c.id]); });
   (rb.avulsos||[]).forEach(function(a){ conta(num(a.valor),a.recebido?'recebido':'pendente',a.em); });
   return d;
 }
@@ -1182,11 +1199,11 @@ function pilhaReceb(r){ return barraPilha(['recebido','pendente','atrasado'].map
 /* Casa e Crown juntas no mês escolhido */
 function juntasDoMes(){
   var fat=faturamento(), base=fat.previsto, custos=custoEmpresa(), impV=base*num(cfg().impostoPct)/100;
-  var ym=S.mes, venc=dataVencto(ym), aj=ultimoAjuste('fatura',ym), lanc=comprasFatura(ym), orc=prevTotal(), noC=Math.min(orc,gastoNormalCartao());
+  var ym=S.mes, venc=dataVencto(ym), aj=ultimoAjuste('fatura',ym), lanc=comprasFatura(ym), orc=prevTotal(), noC=Math.min(orc,gastoNormalCartao()), noE=orcCartaoEmpresa(), fatE=Math.max(comprasFatura(ym,'empresa'),noE);
   /* Fatura informada vale; já vencida e com compras lançadas, valem as compras; sem nada, o que o orçamento põe no cartão */
-  var fatura = aj ? faturaTotal(ym) : (venc<hoje() && lanc>0) ? lanc : Math.max(lanc,noC), fora=Math.max(0,orc-noC);
-  var total=base-custos-impV-fatura-fora, casa=fatura+fora, faltaCasa=casa-proLabore();
-  return {base:base, custos:custos, impV:impV, venc:venc, informada:!!aj, fatura:fatura, fora:fora, orc:orc, noC:noC, total:total, casa:casa, faltaCasa:faltaCasa};
+  var fatura = aj ? faturaTotal(ym) : (venc<hoje() && lanc>0) ? lanc : Math.max(lanc,noC), fora=Math.max(0,orc-noC-noE);
+  var total=base-custos-impV-fatura-fora-fatE, casa=fatura+fora, faltaCasa=casa-proLabore();
+  return {base:base, custos:custos, impV:impV, venc:venc, informada:!!aj, fatura:fatura, fora:fora, orc:orc, noC:noC, fatE:fatE, total:total, casa:casa, faltaCasa:faltaCasa};
 }
 function metaFaturamento(pctReserva, imposto){ var base=custoEmpresa()+proLabore(); var den=1-(imposto/100)-(pctReserva/100); return den>0 ? base/den : 0; }
 
@@ -1340,25 +1357,27 @@ function depositosDepoisDe(aj,daCrown){
 function saldoCasaHoje(){
   var sc=ultimoAjuste('saldo','casa'); if(!sc) return null;
   var hj=hoje(), v=num(sc.valor), fat=0;
-  v-=soma(S.lanc.filter(function(l){ return l.forma!=='credito' && l.data>sc.data && l.data<=hj; }),function(l){ return l.valor; });
+  v-=soma(S.lanc.filter(function(l){ return !ehCredito(l.forma) && l.data>sc.data && l.data<=hj; }),function(l){ return l.valor; });
   for(var ym=ymDe(sc.data); ym<=ymDe(hj); ym=addMes(ym,1)){ var d=dataVencto(ym); if(d>=sc.data && d<hj) fat+=faturaTotal(ym); }
   v+=plDepoisDe(sc)-depositosDepoisDe(sc,false)-fat;
   return {v:v, data:sc.data, mudou:Math.abs(v-num(sc.valor))>0.009};
 }
 function saldoCrownHoje(){
   var sk=ultimoAjuste('saldo','crown'); if(!sk) return null;
-  var v=num(sk.valor)+soma(recebDepoisLista(sk),function(r){ return r.valor; })-plDepoisDe(sk)-depositosDepoisDe(sk,true);
+  var hj=hoje(), fat=0;
+  for(var ym=ymDe(sk.data); ym<=ymDe(hj); ym=addMes(ym,1)){ var d=dataVencto(ym,'empresa'); if(d>=sk.data && d<hj) fat+=faturaTotal(ym,'empresa'); }
+  var v=num(sk.valor)+soma(recebDepoisLista(sk),function(r){ return r.valor; })-plDepoisDe(sk)-depositosDepoisDe(sk,true)-fat;
   return {v:v, data:sk.data, mudou:Math.abs(v-num(sk.valor))>0.009};
 }
 function painelConferencia(){
   var ym=S.mes, ls=lancDoMes(ym), hj=hoje();
-  var cred=ls.filter(function(l){return l.forma==='credito';}), imed=ls.filter(function(l){return l.forma!=='credito';});
+  var cred=ls.filter(function(l){return ehCredito(l.forma);}), imed=ls.filter(function(l){return !ehCredito(l.forma);});
   var vCred=soma(cred,function(l){return l.valor;}), vImed=soma(imed,function(l){return l.valor;});
-  var porFat={}; cred.forEach(function(l){ var k=venctoDe(l.data); porFat[k]=(porFat[k]||0)+l.valor; });
-  var linhasCred=Object.keys(porFat).sort().map(function(k){ return '<div class="sub"><span>vai para a fatura que vence '+dataBR(dataVencto(k))+'/'+k.slice(0,4)+'</span><b>'+brl(porFat[k])+'</b></div>'; }).join('');
-  var fatMes=faturaTotal(ym), saiCaixa=vImed+fatMes;
-  var ymF=ymFaturaAPagar(), ymA=venctoDe(hj), fats=[ymF]; if(ymA!==ymF) fats.push(ymA);
-  var tFat=0, linhasFat=fats.map(function(k,i){ var v=faturaTotal(k); tFat+=v; var fech=(k===ymF && ymF!==ymA); return '<div><span>Fatura '+(fech?'fechada, a pagar':'aberta')+' <small>vence '+dataBR(dataVencto(k))+'/'+k.slice(0,4)+'</small></span><b>'+brl(v)+'</b></div>'; }).join('');
+  var porFat={}; cred.forEach(function(l){ var c=cartaoDaForma(l.forma), k=dataVencto(venctoDe(l.data,c),c)+'|'+c; porFat[k]=(porFat[k]||0)+l.valor; });
+  var linhasCred=Object.keys(porFat).sort().map(function(k){ var d=k.split('|'); return '<div class="sub"><span>vai para a fatura '+CARTOES[d[1]].curto+' que vence '+dataBR(d[0])+'/'+k.slice(0,4)+'</span><b>'+brl(porFat[k])+'</b></div>'; }).join('');
+  var fatMes=faturaTotal(ym)+faturaTotal(ym,'empresa'), saiCaixa=vImed+fatMes;
+  var fats=[]; Object.keys(CARTOES).forEach(function(c){ var ymF=ymFaturaAPagar(c), ymA=venctoDe(hj,c); [ymF].concat(ymA!==ymF?[ymA]:[]).forEach(function(k){ if(c==='pessoal' || faturaTotal(k,c)>0) fats.push({c:c, ym:k, fechada:k===ymF && ymF!==ymA}); }); });
+  var tFat=0, linhasFat=fats.map(function(f){ var v=faturaTotal(f.ym,f.c); tFat+=v; return '<div><span>Fatura '+CARTOES[f.c].curto+' '+(f.fechada?'fechada, a pagar':'aberta')+' <small>vence '+dataBR(dataVencto(f.ym,f.c))+'/'+f.ym.slice(0,4)+'</small></span><b>'+brl(v)+'</b></div>'; }).join('');
   var sc=saldoCasaHoje(), sk=saldoCrownHoje(), cuA=ultimoAjuste('custos',ym);
   var saldos=(sc?sc.v:0)+(sk?sk.v:0), livre=saldos-tFat;
   function deQuando(x){ return !x?'ainda não informado':'informado em '+dataBR(x.data)+(x.mudou?', já com o que entrou e saiu depois':''); }
@@ -1367,7 +1386,7 @@ function painelConferencia(){
       '<div class="tot"><span>Consumido no mês</span><b>'+brl(vCred+vImed)+'</b></div>'+
       '<div><span>Já saiu da conta <small>débito, Pix, boleto, dinheiro</small></span><b>'+brl(vImed)+'</b></div>'+
       '<div><span>No crédito <small>consumido agora, pago depois</small></span><b>'+brl(vCred)+'</b></div>'+linhasCred+
-      '<div class="tot"><span>Sai do caixa em '+nomeMesCurto(ym)+' <small>o que saiu + a fatura que vence neste mês ('+dataBR(dataVencto(ym))+')</small></span><b>'+brl(saiCaixa)+'</b></div></div>'+
+      '<div class="tot"><span>Sai do caixa em '+nomeMesCurto(ym)+' <small>o que saiu + as faturas que vencem neste mês</small></span><b>'+brl(saiCaixa)+'</b></div></div>'+
     '<div class="conf-bloco"><p class="conf-t">Para ver se a conta bate</p>'+linhasFat+
       '<div><span>Saldo da casa <small>'+deQuando(sc)+'</small></span><b>'+(sc?brl(sc.v):'—')+'</b></div>'+
       '<div><span>Saldo da Crown <small>'+deQuando(sk)+'</small></span><b>'+(sk?brl(sk.v):'—')+'</b></div>'+
@@ -1380,6 +1399,7 @@ function painelConferencia(){
 function vInicio(){
   var prev=prevTotal(), gasto=gastoTotal(S.mes), fat=faturamento();
   var ymV=ymFaturaAPagar(), fatura=faturaTotal(ymV), fatFechada = ymV!==venctoDe(hoje());
+  var ymE=ymFaturaAPagar('empresa'), fatE=faturaTotal(ymE,'empresa');
   var guardado=soma(fundos(),function(f){ return liquidoNoMes(f.id,S.mes); });
   var metaGuardar=soma(fundos(),function(f){return num(f.mensal);});
   var famF=fundos().filter(function(x){return x.tipo==='familia';})[0];
@@ -1390,7 +1410,7 @@ function vInicio(){
     '<div><b>Seu mês</b><span>'+(!prev?'Defina o orçamento nas caixinhas':passou?'Passou '+brl0(gasto-prev)+' do previsto':'Restam '+brl0(prev-gasto)+(diasRest?' para '+diasRest+' dia'+(diasRest===1?'':'s'):''))+'</span></div></div>';
   var lado='<aside class="lado"><div class="numeros">'+anel+
     '<div class="num'+(gasto>prev?' alerta':'')+'"><small>Gasto em '+nomeMesCurto(S.mes)+'</small><b data-mv="gasto">'+brl(gasto)+'</b><span>de '+brl0(prev)+' previstos'+(modoIdeal()?' (ideal)':'')+'</span>'+mvMiniBarras()+'</div>'+
-    '<div class="num"><small>'+(fatFechada?'Fatura a pagar':'Fatura aberta')+'</small><b data-mv="fatura">'+brl(fatura)+'</b><span>vence '+dataBR(dataVencto(ymV))+'</span></div>'+
+    '<div class="num"><small>'+(fatFechada?'Fatura a pagar':'Fatura aberta')+'</small><b data-mv="fatura">'+brl(fatura)+'</b><span>vence '+dataBR(dataVencto(ymV))+(fatE>0?' · empresarial '+brl0(fatE)+' em '+dataBR(dataVencto(ymE,'empresa')):'')+'</span></div>'+
     '<div class="num"><small>Guardado no mês</small><b>'+brl0(guardado)+'</b><span>meta de '+brl0(metaGuardar)+'</span></div>'+
     '<div class="num"><small>Recebido da Crown</small><b>'+brl0(fat.recebido)+'</b><span>de '+brl0(fat.previsto)+' previstos</span></div>'+
   '</div><div class="cel-card"><div class="cel-topo"><p class="cel-tit">Celeiro da <em>família</em></p><span class="cel-n">'+cheias+'/12 sacas</span></div>'+
@@ -1454,7 +1474,7 @@ function formLanc(l, pref){
     '<div class="acoes"><button class="btn btn-escuro" type="submit">'+(l.id?'Salvar alteração':'Lançar')+'</button>'+(l.id?'<button class="btn btn-claro" type="button" data-act="cancelar-edit">Cancelar</button><button class="btn btn-claro perigo" type="button" data-act="excluir-lanc" data-id="'+esc(l.id)+'">Excluir</button>':'')+'</div></form>';
 }
 /* Conta fixa: quando a caixinha é fixa, o gasto pode ser uma das contas do mês que ainda faltam lançar */
-function ehConta(cx,it){ if(!it || it.paraFundo || !it.id) return false; return it.conta!=null ? !!it.conta : (cx.tipo==='fixa' && formaPadrao(cx,it)!=='credito'); }
+function ehConta(cx,it){ if(!it || it.paraFundo || !it.id) return false; return it.conta!=null ? !!it.conta : (cx.tipo==='fixa' && !ehCredito(formaPadrao(cx,it))); }
 function marcarContas(ids){
   if(!ids.length) return;
   var ym=S.mes, agora=new Date().toISOString(), quem=S.usuario?S.usuario.nome:'', criados=[];
@@ -1620,19 +1640,22 @@ function vCaixinhasEditar(cxs,noCartao){
 
 /* ---------- Vista: Cartão ---------- */
 function vCartao(){
-  var hj=hoje(), ymAb=venctoDe(hj), ymAnt=addMes(ymAb,-1);
-  var fechadaAPagar = hj <= dataVencto(ymAnt);
-  function cartaoFatura(ymV, titulo, estado){
-    var compras=compraDaFatura(ymV), aj=ultimoAjuste('fatura',ymV), tot=faturaTotal(ymV), per=periodoFatura(ymV);
+  var hj=hoje();
+  function cartaoFatura(k, ymV, titulo, estado){
+    var compras=compraDaFatura(ymV,k), aj=k==='pessoal'?ultimoAjuste('fatura',ymV):null, tot=faturaTotal(ymV,k), per=periodoFatura(ymV,k), dif=tot-soma(compras,function(l){return l.valor;});
     var porCx={}; compras.forEach(function(l){ porCx[l.caixinha]=(porCx[l.caixinha]||0)+l.valor; });
     var linhas=Object.keys(porCx).sort(function(a,b){return porCx[b]-porCx[a];}).map(function(id){ return '<div><span>'+tagCx(id)+'</span><b>'+brl(porCx[id])+'</b></div>'; }).join('');
-    return '<div class="cartao"><h4>'+titulo+' '+estado+'</h4><div class="grande">'+brl0(tot)+'<small>vence '+dataBR(dataVencto(ymV))+'</small></div><p class="nota">Compras de '+dataBR(per[0])+' a '+dataBR(per[1])+' · '+compras.length+' compra'+(compras.length===1?'':'s')+'</p><div class="linhas">'+(aj&&Math.abs(tot-soma(compras,function(l){return l.valor;}))>0.009?(function(){ var dif=tot-soma(compras,function(l){return l.valor;}); return '<div><span>Ajuste informado em '+dataBR(aj.data)+'</span><b>'+(dif<0?'−':'')+brl(Math.abs(dif))+'</b></div>'; })():'')+(linhas||(aj?'':'<div><span>Nenhuma compra no crédito ainda.</span></div>'))+'</div></div>';
+    return '<div class="cartao"><h4>'+titulo+' '+estado+'</h4><div class="grande">'+brl0(tot)+'<small>vence '+dataBR(dataVencto(ymV,k))+'</small></div><p class="nota">Compras de '+dataBR(per[0])+' a '+dataBR(per[1])+' · '+compras.length+' compra'+(compras.length===1?'':'s')+'</p><div class="linhas">'+(aj&&Math.abs(dif)>0.009?'<div><span>Ajuste informado em '+dataBR(aj.data)+'</span><b>'+(dif<0?'−':'')+brl(Math.abs(dif))+'</b></div>':'')+(linhas||(aj?'':'<div><span>Nenhuma compra neste cartão ainda.</span></div>'))+'</div></div>';
   }
-  var aberta=compraDaFatura(ymAb).sort(function(a,b){return b.data.localeCompare(a.data);});
-  return '<div class="pagina"><div><h2 class="h2">Cartão de <em>crédito</em></h2><p class="intro">A fatura fecha no dia '+num(cfg().cartao.fecha)+' e vence no dia '+num(cfg().cartao.vence)+'. Compra feita até o dia '+num(cfg().cartao.fecha)+' entra na fatura que fecha nesse dia; depois disso, na seguinte.</p></div>'+
-    '<div class="grade">'+(fechadaAPagar?cartaoFatura(ymAnt,'Fatura de '+nomeMesCurto(ymAnt),'<span class="pill aviso">fechada, a pagar</span>'):'')+cartaoFatura(ymAb,'Fatura de '+nomeMesCurto(ymAb),'<span class="pill">aberta</span>')+cartaoFatura(addMes(ymAb,1),'Fatura de '+nomeMesCurto(addMes(ymAb,1)),'<span class="pill">próxima</span>')+'</div>'+
-    '<div class="faixa cinza"><span>A meta é ter o dinheiro da fatura guardado antes do vencimento. Quando o caixa permitir, deixe na conta, todo dia '+num(cfg().cartao.fecha)+', o valor da fatura que acabou de fechar.</span></div>'+
-    '<section class="secao"><p class="rot">Compras da fatura aberta</p><div class="painel">'+(aberta.length?aberta.map(linhaLanc).join(''):'<p class="vazio">Nenhuma compra no crédito nessa fatura.</p>')+'</div></section></div>';
+  function secao(k){
+    var d=diasCartao(k), ymAb=venctoDe(hj,k), ymAnt=addMes(ymAb,-1), fechada=hj<=dataVencto(ymAnt,k);
+    var aberta=compraDaFatura(ymAb,k).sort(function(a,b){return b.data.localeCompare(a.data);});
+    return '<section class="secao"><div class="secao-topo"><p class="rot">'+CARTOES[k].nome+' · fecha dia '+d.fecha+', vence dia '+d.vence+' · sai da conta da '+(k==='empresa'?'Crown':'casa')+'</p></div>'+
+      '<div class="grade">'+(fechada?cartaoFatura(k,ymAnt,'Fatura de '+nomeMesCurto(ymAnt),'<span class="pill aviso">fechada, a pagar</span>'):'')+cartaoFatura(k,ymAb,'Fatura de '+nomeMesCurto(ymAb),'<span class="pill">aberta</span>')+cartaoFatura(k,addMes(ymAb,1),'Fatura de '+nomeMesCurto(addMes(ymAb,1)),'<span class="pill">próxima</span>')+'</div>'+
+      (aberta.length?'<p class="rot">Compras da fatura aberta</p><div class="painel">'+aberta.map(linhaLanc).join('')+'</div>':'')+'</section>';
+  }
+  return '<div class="pagina"><div><h2 class="h2">Cartões de <em>crédito</em></h2><p class="intro">Compra feita até o dia do fechamento entra na fatura que fecha nesse dia; depois disso, na seguinte. Ao lançar, escolha "Crédito pessoal" ou "Crédito empresarial".</p></div>'+
+    secao('pessoal')+secao('empresa')+'</div>';
 }
 
 /* ---------- Vista: Celeiro ---------- */
@@ -1669,13 +1692,23 @@ function resumoRecebHtml(RR){
 }
 /* Para onde vai o que entra dos clientes: uma barra por linha, na mesma escala */
 function graficoSaidas(J){
-  var linhas=[['Entra dos clientes',J.base,'entra'],['Custos da Crown',J.custos,''],['Imposto',J.impV,''],['Fatura do cartão',J.fatura,''],['Casa fora do cartão',J.fora,'']].filter(function(l,i){ return i<1 || l[1]>0; });
-  var sai=J.custos+J.impV+J.fatura+J.fora, max=Math.max(J.base,sai,1);
+  var linhas=[['Entra dos clientes',J.base,'entra'],['Custos da Crown',J.custos,''],['Imposto',J.impV,''],['Cartão pessoal',J.fatura,''],['Cartão empresarial',J.fatE,''],['Casa fora do cartão',J.fora,'']].filter(function(l,i){ return i<1 || l[1]>0; });
+  var sai=J.custos+J.impV+J.fatura+J.fora+J.fatE, max=Math.max(J.base,sai,1);
   linhas.push([J.total<0?'Falta no mês':'Sobra no mês',Math.abs(J.total),J.total<0?'neg':'pos']);
   return '<div class="cartao"><h4>Para onde vai o que entra em '+nomeMesCurto(S.mes)+'</h4><div class="hbarras">'+linhas.map(function(l){
     var w=Math.max(l[1]>0?0.6:0,l[1]/max*100);
     return '<div class="hb'+(l[2]?' '+l[2]:'')+'" tabindex="0" data-dica="'+esc(l[0]+' · '+brl0(l[1])+(J.base?' · '+Math.round(l[1]/J.base*100)+'% do que entra':''))+'"><span class="hb-rot">'+esc(l[0])+'</span><span class="hb-trilho"><i style="width:'+w.toFixed(1)+'%"></i><b>'+brl0(l[1])+'</b></span></div>';
   }).join('')+'</div><p class="nota">Sai ao todo '+brl0(sai)+'. A fatura e a casa vêm do orçamento das caixinhas.</p></div>';
+}
+/* Quem não conta no mês escolhido. Trocar o mês da saída devolve o cliente aos meses anteriores a ele */
+function clientesQueSairam(){
+  var l=S.clientes.filter(function(c){ return !clienteNoMes(c,S.mes); }).sort(function(a,b){ return String(b.saiu||'').localeCompare(String(a.saiu||'')) || String(a.nome).localeCompare(b.nome); });
+  if(!l.length) return '';
+  var ymH=ymDe(hoje());
+  return '<section class="secao"><p class="rot">Clientes que saíram</p><div class="painel"><div class="tab-w"><table class="tab-saiu"><tbody>'+l.map(function(c){
+    var meses=[]; for(var i=1;i>=-12;i--) meses.push(addMes(ymH,i)); if(c.saiu && c.ativo!==false && meses.indexOf(c.saiu)<0) meses.push(c.saiu);
+    return '<tr class="inativo"><td>'+esc(c.nome)+'<small class="nota">'+brl0(c.valor)+' por mês</small></td><td><select class="campo" data-cli-saiu="'+esc(c.id)+'" aria-label="Mês em que '+esc(c.nome)+' saiu">'+(c.ativo===false?'<option value="" selected>Fora de todos os meses</option>':'')+meses.map(function(m){ return '<option value="'+m+'"'+(c.ativo!==false&&c.saiu===m?' selected':'')+'>Saiu em '+nomeMes(m)+'</option>'; }).join('')+'</select></td><td class="n"><button class="link" data-act="cli-reativar" data-id="'+esc(c.id)+'">Voltou</button></td></tr>';
+  }).join('')+'</tbody></table></div></div><p class="nota">O mês da saída já não conta. Os meses antes dele continuam como estavam.</p></section>';
 }
 function vEmpresa(){
   var fat=faturamento(), custos=custoEmpresa(), imp=num(cfg().impostoPct), impSim=num(cfg().impostoSimuladoPct)||11;
@@ -1695,7 +1728,8 @@ function vEmpresa(){
   var juntas='<div class="cartao"><h4>Casa e Crown juntas em '+nomeMesCurto(S.mes)+'</h4><div class="linhas">'+
     '<div><span>Entra dos clientes</span><b>'+brl0(base)+'</b></div>'+
     '<div><span>Custos'+(impV?' e imposto':'')+' da Crown</span><b>−'+brl0(custos+impV)+'</b></div>'+
-    '<div><span>Fatura do cartão (vence '+dataBR(J.venc)+(J.informada?'':', estimada')+')</span><b>−'+brl0(J.fatura)+'</b></div>'+
+    '<div><span>Cartão pessoal (vence '+dataBR(J.venc)+(J.informada?'':', estimada')+')</span><b>−'+brl0(J.fatura)+'</b></div>'+
+    (J.fatE?'<div><span>Compras no cartão empresarial (vence '+dataBR(dataVencto(S.mes,'empresa'))+')</span><b>−'+brl0(J.fatE)+'</b></div>':'')+
     '<div><span>Gastos da casa fora do cartão</span><b>−'+brl0(J.fora)+'</b></div>'+
     '<div class="total'+(J.total<0?' neg':'')+'"><span>'+(J.total<0?'Falta no mês':'Sobra no mês')+'</span><b>'+brl0(Math.abs(J.total))+'</b></div></div>'+
     '<p class="nota">Antes de guardar em qualquer reserva. Do orçamento da casa de '+brl0(J.orc)+', '+brl0(J.noC)+' vão no cartão e só saem na fatura do mês seguinte.</p>'+
@@ -1715,13 +1749,13 @@ function vEmpresa(){
   var ocultar=!!S.ocultarRec, nOcultos=0, temAtraso=RR.t.atrasado.n>0;
   var linhasCli=lista.map(function(c){
     var st=statusCliente(c), d=diaCliente(c), k=stDe[c.id]||st, atrasado=k==='atrasado';
-    if(ocultar && st==='recebido'){ nOcultos++; return ''; }
+    if(ocultar && (st==='recebido' || st==='isento')){ nOcultos++; return ''; }
     return '<tr class="st-'+k+(st==='isento'?' inativo':'')+'"><td><input class="campo" data-cli="'+esc(c.id)+'" data-f="nome" value="'+esc(c.nome)+'" aria-label="Cliente"></td>'+
       '<td data-rot="Serviço"><select class="campo" data-cli="'+esc(c.id)+'" data-f="tipo" aria-label="Tipo">'+Object.keys(TIPOS_CLIENTE).map(function(k){return '<option value="'+k+'"'+(c.tipo===k?' selected':'')+'>'+TIPOS_CLIENTE[k]+'</option>';}).join('')+'</select></td>'+
       '<td class="n" data-rot="Mensal"><input class="campo num" data-cli="'+esc(c.id)+'" data-f="valor" value="'+String(num(c.valor)).replace('.',',')+'" aria-label="Valor mensal"></td>'+
       '<td class="n" data-rot="Dia"><input class="campo num dia-cli'+(atrasado?' atrasado':'')+'" data-cli="'+esc(c.id)+'" data-f="dia" inputmode="numeric" maxlength="2" value="'+(d||'')+'" placeholder="–" aria-label="Dia em que recebe de '+esc(c.nome)+'"'+(atrasado?' title="Passou do dia e ainda está a receber"':'')+'></td>'+
       '<td data-rot="'+mai(nomeMesCurto(S.mes))+'"><div class="st-cel"><select class="campo st-sel st-'+k+' mv-oculto" data-rec="'+esc(c.id)+'" aria-hidden="true" tabindex="-1">'+Object.keys(STATUS_REC).map(function(k){return '<option value="'+k+'"'+(st===k?' selected':'')+'>'+STATUS_REC[k]+'</option>';}).join('')+'</select>'+mvBotaoStatus(c,k,st)+'</div></td>'+
-      '<td class="n"><button class="icone-btn" data-act="cli-inativar" data-id="'+esc(c.id)+'" aria-label="Encerrar cliente" title="Encerrar cliente">'+I.x+'</button></td></tr>';
+      '<td class="n"><button class="icone-btn" data-act="cli-inativar" data-id="'+esc(c.id)+'" aria-label="'+esc(c.nome)+' saiu da agência" title="Saiu da agência (os meses anteriores continuam)">'+I.x+'</button></td></tr>';
   }).join('');
   var linhasAv=avulsos().map(function(a,i){ if(ocultar && a.recebido){ nOcultos++; return ''; } var k=a.recebido?'recebido':(S.mes<ymDe(hoje())?'atrasado':'pendente'); return '<tr class="st-'+k+'"><td colspan="2">'+esc(a.desc)+' <span class="pill">avulso</span></td><td class="n">'+brl(a.valor)+'</td><td></td><td>'+mvEtqReceb(k)+' <button class="chip" data-act="av-rec" data-i="'+i+'" aria-pressed="'+(!!a.recebido)+'">'+(a.recebido?'Recebido':'A receber')+'</button></td><td class="n"><button class="icone-btn" data-act="av-rm" data-i="'+i+'" aria-label="Remover">'+I.x+'</button></td></tr>'; }).join('');
 
@@ -1749,11 +1783,11 @@ function vEmpresa(){
   return '<div class="pagina"><div><h2 class="h2">Agência <em>Crown</em></h2><p class="intro">A empresa é uma terceira pessoa: paga os custos, o seu pró-labore e guarda a própria reserva. O que sobra não é dinheiro da casa.</p></div>'+
     '<div class="plano"><div class="plano-col">'+plano+juntas+'</div>'+metas+'</div>'+
     '<section class="secao"><div class="secao-topo"><p class="rot">Clientes em '+nomeMesCurto(S.mes)+' · '+brl0(fat.previsto)+' previstos</p>'+
-      '<div class="cli-ctrl"><button class="chip" data-act="ocultar-rec" aria-pressed="'+ocultar+'">'+(ocultar?'Mostrar recebidos':'Ocultar recebidos')+(RR.t.recebido.n?' ('+RR.t.recebido.n+')':'')+'</button>'+
+      '<div class="cli-ctrl"><button class="chip" data-act="ocultar-rec" aria-pressed="'+ocultar+'">'+(ocultar?'Mostrar':'Ocultar')+' recebidos e isentos'+(RR.t.recebido.n+RR.t.isento.n?' ('+(RR.t.recebido.n+RR.t.isento.n)+')':'')+'</button>'+
       '<div class="seg" role="group" aria-label="Ordenar clientes"><button data-act="ordem-cli" data-o="dia" aria-pressed="'+(ordem==='dia')+'">Por dia</button><button data-act="ordem-cli" data-o="valor" aria-pressed="'+(ordem==='valor')+'">Por valor</button></div></div></div>'+
       resumoRecebHtml(RR)+
       '<div class="painel"><div class="tab-w"><table class="tab-cli"><thead><tr><th>Cliente</th><th>Serviço</th><th class="n">Mensal</th><th class="n">Dia</th><th>'+mai(nomeMesCurto(S.mes))+'</th><th></th></tr></thead><tbody>'+linhasCli+linhasAv+
-        (nOcultos?'<tr class="ocultos"><td colspan="6"><button class="link" data-act="ocultar-rec">'+nOcultos+' recebido'+(nOcultos===1?' oculto':'s ocultos')+'. Mostrar</button></td></tr>':'')+
+        (nOcultos?'<tr class="ocultos"><td colspan="6"><button class="link" data-act="ocultar-rec">'+nOcultos+(nOcultos===1?' oculto (recebido ou isento)':' ocultos (recebidos e isentos)')+'. Mostrar</button></td></tr>':'')+
         (!linhasCli && !linhasAv && !nOcultos?'<tr><td colspan="6" class="vazio">Nenhum cliente ativo.</td></tr>':'')+'</tbody></table></div></div>'+
       '<p class="nota">Traço cinza na frente do nome: ainda a receber. Vermelho: passou do dia e não pagou.</p>'+
       '<form class="forma" data-form="cliente"><div class="campos"><label>Novo cliente<input class="campo" id="nc-nome" required placeholder="Nome"></label><label>Mensal<input class="campo num" id="nc-valor" inputmode="decimal" required></label><label>Dia que recebe<input class="campo num" id="nc-dia" inputmode="numeric" maxlength="2" placeholder="1 a 31"></label><label>Serviço<select class="campo" id="nc-tipo">'+Object.keys(TIPOS_CLIENTE).map(function(k){return '<option value="'+k+'">'+TIPOS_CLIENTE[k]+'</option>';}).join('')+'</select></label></div><div class="acoes"><button class="btn btn-claro btn-p" type="submit">Adicionar cliente</button></div></form>'+
@@ -1765,7 +1799,7 @@ function vEmpresa(){
       '<div class="linhas"><div><span>Sua parte nos clientes da agência (mês cheio, sem isenções)</span><b>'+brl0(suaParte)+'</b></div><div><span>Cada cliente de '+brl0(M.ticketMedio)+' rende para você</span><b>'+brl0(porCliente)+'</b></div><div class="total"><span>Prospectar</span><b>'+precisa+' cliente'+(precisa===1?'':'s')+'</b></div></div></div>'+
       graficoSaidas(J)+'</div>'+
     '<section class="secao"><p class="rot">Custos da Crown · '+brl0(custos)+' por mês</p><div class="painel"><div class="tab-w"><table><tbody>'+custosL+'</tbody></table></div></div><div class="acoes"><button class="link" data-act="custo-add">Adicionar custo</button></div></section>'+
-    (S.clientes.some(function(c){return c.ativo===false;})?'<section class="secao"><p class="rot">Clientes encerrados</p><div class="painel"><div class="tab-w"><table><tbody>'+S.clientes.filter(function(c){return c.ativo===false;}).map(function(c){return '<tr class="inativo"><td>'+esc(c.nome)+'</td><td class="n">'+brl0(c.valor)+'</td><td class="n"><button class="link" data-act="cli-reativar" data-id="'+esc(c.id)+'">Reativar</button></td></tr>';}).join('')+'</tbody></table></div></div></section>':'')+
+    clientesQueSairam()+
   '</div>';
 }
 
@@ -1832,7 +1866,7 @@ function vAjustar(){
       campo('aj-crown','Saldo da conta da Crown hoje',quando(sk),sk?sk.valor:null)+
       campo('aj-custos','Custos da Crown de '+nomeMesCurto(ymMes)+' ainda a pagar',(cuA?'Último: '+brl(cuA.valor)+' em '+dataBR(cuA.data)+'. ':'')+'Do total de '+brl0(custoEmpresa())+' do mês. Sem informar, a projeção desconta o total.',cuA?cuA.valor:custoEmpresa())+
     '</div><label class="aj-check"><input type="checkbox" id="aj-pl"'+(pl&&pl.valor===1?' checked':'')+'> O pró-labore de '+nomeMesCurto(ymMes)+' já entrou na conta da casa</label></div>'+
-    '<div class="forma"><h3>Cartão de <em>crédito</em></h3><div class="campos">'+
+    '<div class="forma"><h3>Cartão de crédito <em>pessoal</em></h3><div class="campos">'+
       campo('aj-fat0','Fatura que vence '+dataBR(dataVencto(ymP)),'O Celeiro soma '+brl(comprasFatura(ymP))+' em compras lançadas'+(ultimoAjuste('fatura',ymP)?'; com o último ajuste, '+brl(faturaTotal(ymP)):''),faturaTotal(ymP))+
       campo('aj-fat1','Próxima fatura (vence '+dataBR(dataVencto(ymN))+')','Parcelas e compras que já caem nela. Hoje: '+brl(faturaTotal(ymN)),faturaTotal(ymN))+
       campo('aj-normal','Quanto do orçamento vai no cartão, por mês',normalCfg>0?'Informado por você. Apague para voltar à estimativa ('+brl0(est)+').':'Estimado pelas caixinhas pagas no crédito: '+brl0(est)+'. As projeções usam para a fatura dos próximos meses.',normalCfg>0?normalCfg:est)+
@@ -1848,28 +1882,27 @@ function prevTotalModo(modo){ return soma(cfg().caixinhas||[], function(cx){ ret
 function calcProjecao(){
   var P=S.proj, H=Math.max(1,Math.min(24,Math.round(num(P.h))||6)), modo=P.modo||(modoIdeal()?'ideal':'minimo'), hj=hoje(), ym0=ymDe(hj);
   var sc=ultimoAjuste('saldo','casa'), sk=ultimoAjuste('saldo','crown'), plA=ultimoAjuste('prolabore',ym0), plRec=!!(plA&&plA.valor===1);
-  var orc=prevTotalModo(modo), pl=proLabore(), noCartao=Math.min(orc,gastoNormalCartao()), foraCartao=Math.max(0,orc-noCartao);
+  var orc=prevTotalModo(modo), pl=proLabore(), noCartao=Math.min(orc,gastoNormalCartao()), noEmpresa=orcCartaoEmpresa(vModo), foraCartao=Math.max(0,orc-noCartao-noEmpresa);
   var fam=fundos().filter(function(f){return f.tipo==='familia';})[0], famMeta=fam?num(fam.meta):0, famMensal=fam?num(fam.mensal):0;
   var crownF=fundos().filter(function(f){return f.tipo==='empresa';})[0];
   var imp=num(cfg().impostoPct), resPct=num(cfg().reservaEmpresa.metaPct), custos=custoEmpresa(), ticket=num(cfg().metaClientes.ticketMedio);
-  var baseFat=soma(clientesAtivos(),function(c){ return num(c.valor); });
   var custosAj=ultimoAjuste('custos',ym0), custos0=custosAj?Math.max(0,num(custosAj.valor)):custos;
   /* Fatura que vence em cada mês: a informada em Ajustar finanças (mais as compras lançadas depois); sem informação, o que o orçamento põe no cartão.
      Só some da conta a fatura que venceu ANTES do saldo informado (já saiu dele). Se venceu depois do saldo, ainda precisa sair dele, mesmo que já esteja paga. */
-  function faturaQueVence(ym,i){
-    var venc=dataVencto(ym);
-    if(sc ? venc<sc.data : venc<hj) return {valor:0,venc:venc,pago:true};
-    var aj=ultimoAjuste('fatura',ym), lancado=comprasFatura(ym);
+  function faturaQueVence(ym,i,k){
+    var venc=dataVencto(ym,k), saldo=k==='empresa'?sk:sc, normal=k==='empresa'?noEmpresa:noCartao;
+    if(saldo ? venc<saldo.data : venc<hj) return {valor:0,venc:venc,pago:true};
+    var aj=k==='empresa'?null:ultimoAjuste('fatura',ym), lancado=comprasFatura(ym,k);
     if(aj) return {valor:faturaTotal(ym),venc:venc,informada:true,depoisSaldo:venc<hj};
-    return {valor:Math.max(lancado, i===0 && lancado>0 ? lancado : noCartao),venc:venc,depoisSaldo:venc<hj};
+    return {valor:Math.max(lancado, i===0 && lancado>0 ? lancado : normal),venc:venc,depoisSaldo:venc<hj};
   }
   function vModo(it){ return (modo==='ideal' && it.ideal!=null) ? num(it.ideal) : num(it.valor); }
   var fimMes0=ym0+'-'+pad(diasNoMes(ym0)), famId=fam?fam.id:null, crownId=crownF?crownF.id:null;
   /* Gastos do mês atual feitos fora do cartão e já lançados (inclui o que já foi para as reservas que são item de caixinha) */
-  var foraJa=soma(lancDoMes(ym0).filter(function(l){ return l.forma!=='credito'; }),function(l){ return l.valor; });
+  var foraJa=soma(lancDoMes(ym0).filter(function(l){ return !ehCredito(l.forma); }),function(l){ return l.valor; });
   (cfg().caixinhas||[]).forEach(function(cx){ (cx.itens||[]).forEach(function(it){ if(it.paraFundo && it.paraFundo!==famId && it.paraFundo!==crownId) foraJa+=Math.min(depositosNoMes(it.paraFundo,ym0),vModo(it)); }); });
   /* O que saiu da conta DEPOIS do saldo informado: o saldo ainda não mostra, então precisa sair na projeção */
-  var depoisLanc=sc?soma(S.lanc.filter(function(l){ return l.forma!=='credito' && l.data>sc.data && l.data<=fimMes0; }),function(l){ return l.valor; }):0;
+  var depoisLanc=sc?soma(S.lanc.filter(function(l){ return !ehCredito(l.forma) && l.data>sc.data && l.data<=fimMes0; }),function(l){ return l.valor; }):0;
   function depositosDepois(ref,filtro){ return ref?soma(S.movs.filter(function(m){ return m.tipo!=='ajuste' && m.valor>0 && m.data>ref.data && m.data<=fimMes0 && filtro(m.fundo); }),function(m){ return m.valor; }):0; }
   depoisLanc+=depositosDepois(sc,function(f){ return f!==famId && f!==crownId; });
   var famDepois=depositosDepois(sc,function(f){ return f===famId; }), crownDepois=depositosDepois(sk,function(f){ return f===crownId; });
@@ -1895,9 +1928,9 @@ function calcProjecao(){
     }
     if(i===0) guardar+=famDepois; /* só para mostrar: já está na reserva */
     /* ---- Crown ---- */
-    var fat=i===0 ? (sk ? fd.pendente+fd.recebidoDepois : fat0.previsto) : baseFat+(num(P.novos)*i*ticket);
+    var fat=i===0 ? (sk ? fd.pendente+fd.recebidoDepois : fat0.previsto) : soma(clientesAtivos(ym),function(c){ return num(c.valor); })+(num(P.novos)*i*ticket);
     var plC=(i===0&&plRec&&!plDepoisCrown)?0:pl;
-    var imposto=fat*imp/100, resultado=fat-custosM-imposto-plC;
+    var imposto=fat*imp/100, fatE=faturaQueVence(ym,i,'empresa'), resultado=fat-custosM-imposto-plC-fatE.valor;
     saldoCrown+=resultado-(i===0?crownDepois:0);
     var guardarC=0, tirarC=0;
     if(saldoCrown>0){ var tetoC=fat*resPct/100; if(crownF&&num(crownF.meta)) tetoC=Math.min(tetoC,Math.max(0,num(crownF.meta)-reservaCrown)); guardarC=Math.min(tetoC,saldoCrown); }
@@ -1905,7 +1938,7 @@ function calcProjecao(){
     saldoCrown+=tirarC-guardarC; reservaCrown+=guardarC-tirarC;
     if(i===0) guardarC+=crownDepois;
     linhas.push({ym:ym, entra:entra, fatura:fatura.valor, faturaVenc:fatura.venc, faturaInf:!!fatura.informada, faturaDepois:!!fatura.depoisSaldo, fora:fora, guardar:guardar, tirar:tirar, saldoCasa:saldoCasa, reservaFam:reservaFam,
-      fat:fat, custos:custosM, imposto:imposto, pl:plC, resultado:resultado, guardarC:guardarC, tirarC:tirarC, saldoCrown:saldoCrown, reservaCrown:reservaCrown});
+      fat:fat, custos:custosM, imposto:imposto, faturaE:fatE.valor, faturaEVenc:fatE.venc, pl:plC, resultado:resultado, guardarC:guardarC, tirarC:tirarC, saldoCrown:saldoCrown, reservaCrown:reservaCrown});
   }
   return {linhas:linhas, fd:fd, foraJa:foraJa, depoisLanc:depoisLanc, famDepois:famDepois, crownDepois:crownDepois, plDepoisCasa:plDepoisCasa, plDepoisCrown:plDepoisCrown, sc:sc, sk:sk, plRec:plRec, pl:pl, custosCheio:custos, custos0:custos0, custosAj:custosAj, orc:orc, noCartao:noCartao, foraCartao:foraCartao, modo:modo, fam:fam, famMeta:famMeta, famMensal:famMensal, crownF:crownF,
     inicioCasa:sc?sc.valor:0, inicioCrownConta:sk?sk.valor:0, inicioFam:fam?saldoFundo(fam.id):0, inicioCrown:crownF?saldoFundo(crownF.id):0};
@@ -1920,7 +1953,7 @@ function escalaBonita(min,max,n){
   for(var v=lo; v<=hi+passo/2; v+=passo) t.push(Math.round(v*100)/100);
   return {min:lo,max:hi,ticks:t};
 }
-S.graf={};
+S.graf={}; S.projAberto={};
 function grafico(id, labels, series, opts){
   opts=opts||{};
   var largura=Math.max(300,Math.min(1200,((document.getElementById('vista')||{}).clientWidth||760)-36));
@@ -1934,7 +1967,7 @@ function grafico(id, labels, series, opts){
   if(esc2.min<0) s+='<rect x="'+ml+'" y="'+y(0).toFixed(1)+'" width="'+pw+'" height="'+(y(esc2.min)-y(0)).toFixed(1)+'" class="g-neg"/>';
   esc2.ticks.forEach(function(t){ s+='<line class="'+(t===0?'g-zero':'g-grade')+'" x1="'+ml+'" x2="'+(ml+pw)+'" y1="'+y(t).toFixed(1)+'" y2="'+y(t).toFixed(1)+'"/><text class="g-eixo" x="'+(ml-8)+'" y="'+(y(t)+4).toFixed(1)+'" text-anchor="end">'+esc(brlCurto(t))+'</text>'; });
   labels.forEach(function(l,i){ if(n>8 && i%2 && i!==n-1) return; s+='<text class="g-eixo" x="'+x(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+esc(l)+'</text>'; });
-  (opts.metas||[]).forEach(function(m){ if(m.valor<esc2.min||m.valor>esc2.max) return; s+='<line class="g-meta" style="stroke:'+m.cor+'" x1="'+ml+'" x2="'+(ml+pw)+'" y1="'+y(m.valor).toFixed(1)+'" y2="'+y(m.valor).toFixed(1)+'"/>'+(mr>60?'<text class="g-rot" x="'+(ml+pw+8)+'" y="'+(y(m.valor)+4).toFixed(1)+'">'+esc(m.rotulo)+'</text>':''); });
+  (opts.metas||[]).forEach(function(m){ if(m.valor<esc2.min||m.valor>esc2.max) return; s+='<line class="g-meta" style="stroke:'+m.cor+'" x1="'+ml+'" x2="'+(ml+pw)+'" y1="'+y(m.valor).toFixed(1)+'" y2="'+y(m.valor).toFixed(1)+'"/>'+(mr>60 && !series.some(function(se){ return Math.abs(y(se.valores[n-1])-y(m.valor))<14; })?'<text class="g-rot" x="'+(ml+pw+8)+'" y="'+(y(m.valor)+4).toFixed(1)+'">'+esc(m.rotulo)+'</text>':''); });
   var fins=[];
   series.forEach(function(se){
     var pts=se.valores.map(function(v,i){ return x(i).toFixed(1)+','+y(v).toFixed(1); });
@@ -1971,101 +2004,69 @@ var tResize=null; window.addEventListener('resize',function(){ if(S.view!=='proj
 function recebDepoisLista(sk){
   if(!sk) return [];
   var rb=recebDeHoje(), q=rb.quando||{}, t=String(sk.em||sk.data), r=[];
-  clientesAtivos().forEach(function(c){ if((rb.itens||{})[c.id]==='recebido' && q[c.id] && q[c.id]>t) r.push({id:c.id, nome:c.nome, valor:num(c.valor)}); });
+  clientesAtivos(ymDe(hoje())).forEach(function(c){ if((rb.itens||{})[c.id]==='recebido' && q[c.id] && q[c.id]>t) r.push({id:c.id, nome:c.nome, valor:num(c.valor)}); });
   (rb.avulsos||[]).forEach(function(a,i){ if(a.recebido && a.em && a.em>t) r.push({av:i, nome:a.desc, valor:num(a.valor)}); });
   return r;
 }
-function recebDepoisHtml(R){
-  var l=recebDepoisLista(R.sk); if(!l.length) return '';
-  return '<li>Marcados como recebidos depois do saldo da Crown (somam na conta): '+l.map(function(x){ return esc(x.nome)+' '+brl0(x.valor); }).join(', ')+'. <button class="link" data-act="receb-no-saldo">Esse dinheiro já estava no saldo</button></li>';
-}
 function vProjecoes(){
-  var R=calcProjecao(), L=R.linhas, ult=L[L.length-1], hj=hoje(), P=S.proj;
-  var labels=L.map(function(l,i){ return rotMes(l.ym,i); }), longos=L.map(function(l,i){ return nomeMes(l.ym)+(i===0?' (mês atual)':''); });
-  var pior=L.reduce(function(a,b){ return b.saldoCasa<a.saldoCasa?b:a; }, L[0]);
-  var chegaFam=null; if(R.fam&&R.famMeta){ L.forEach(function(l){ if(!chegaFam && l.reservaFam>=R.famMeta-0.5) chegaFam=l; }); }
-  var mediaCrown=soma(L,function(l){return l.resultado;})/L.length;
-  L.forEach(function(l){ l.juntas=l.saldoCasa+l.saldoCrown; l.tudo=l.juntas+(R.fam?l.reservaFam:0)+(R.crownF?l.reservaCrown:0); });
-  var idade=R.sc?Math.round((new Date(hj)-new Date(R.sc.data))/864e5):null;
-  var idadeK=R.sk?Math.round((new Date(hj)-new Date(R.sk.data))/864e5):null, velhos=[];
-  var velhosBt=[];
-  if(idade!=null && idade>5){ velhos.push('O saldo da casa é de '+dataBR(R.sc.data)+' (há '+idade+' dias)'); velhosBt.push('<button class="btn btn-escuro btn-p" data-act="saldo-confirma" data-ref="casa">A casa continua com '+brl0(R.sc.valor)+'</button>'); }
-  if(idadeK!=null && idadeK>5){ velhos.push((velhos.length?'o':'O')+' saldo da Crown é de '+dataBR(R.sk.data)+' (há '+idadeK+' dias)'); velhosBt.push('<button class="btn btn-escuro btn-p" data-act="saldo-confirma" data-ref="crown">A Crown continua com '+brl0(R.sk.valor)+'</button>'); }
-  var mes0=nomeMesCurto(L[0].ym);
-  var partida='<div class="faixa cinza partida"><div><b>De onde a conta parte (resto de '+mes0+')</b><ul>'+
-    '<li>Conta da casa: <b>'+brl0(R.inicioCasa)+'</b>'+(R.sc?' em '+dataBR(R.sc.data):' (não informado)')+'. Conta da Crown: <b>'+brl0(R.inicioCrownConta)+'</b>'+(R.sk?' em '+dataBR(R.sk.data):' (não informado)')+'.</li>'+
-    '<li>Pró-labore de '+mes0+': <b>'+(R.plRec?'já entrou na casa':'ainda vai entrar na casa ('+brl0(R.pl)+')')+'</b>. <button class="link" data-act="pl-alternar">'+(R.plRec?'Na verdade ainda não entrou':'Na verdade já entrou')+'</button></li>'+
-    (R.depoisLanc>0.5||R.famDepois>0.5?'<li>Saiu da casa depois do saldo informado: <b>'+brl0(R.depoisLanc+R.famDepois)+'</b>'+(R.famDepois>0.5?' (com '+brl0(R.famDepois)+' guardados na reserva)':'')+'. A projeção desconta, porque o saldo ainda não mostrava.</li>':'')+
-    (R.plDepoisCasa?'<li>O pró-labore foi marcado como recebido depois do saldo da casa, então ainda soma nele.</li>':'')+
-    recebDepoisHtml(R)+
-    '<li>'+(R.sk&&R.fd.recebidoDepois>0.5?'Clientes de '+mes0+' que ainda somam na conta da Crown: <b>'+brl0(L[0].fat)+'</b> ('+brl0(R.fd.pendente)+' a receber e '+brl0(R.fd.recebidoDepois)+' recebidos depois do saldo)':'Clientes de '+mes0+' ainda a receber: <b>'+brl0(L[0].fat)+'</b>')+'. Custos da Crown ainda a pagar: <b>'+brl0(R.custos0)+'</b>'+(R.custosAj?'':' (o mês inteiro; se já pagou parte, informe em Ajustar finanças)')+'.</li>'+
-    '</ul></div><button class="btn btn-claro btn-p" data-act="ver" data-v="ajustar">Ajustar finanças</button></div>';
-  function seg(k,v,txt){ return '<button data-act="proj" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(String(k==='modo'?R.modo:P[k])===String(v))+'">'+txt+'</button>'; }
-  var cor1='var(--serie-1)', cor2='var(--serie-2)';
-  /* Os gráficos começam no saldo de hoje, para mostrar o caminho até o fim de cada mês */
-  var labelsG=['hoje'].concat(labels), longosG=['Hoje (saldo informado)'].concat(longos.map(function(t){ return 'Fim de '+t; }));
-  var serContas=[{nome:'Casa',cor:cor1,valores:[R.inicioCasa].concat(L.map(function(l){return l.saldoCasa;}))},{nome:'Crown',cor:cor2,valores:[R.inicioCrownConta].concat(L.map(function(l){return l.saldoCrown;}))}];
-  var gCasa=grafico('g-casa',labelsG,serContas,{negAlerta:true,rotulosLongos:longosG,aria:'Saldo das contas da casa e da Crown, de hoje até o fim de cada mês'});
-  var piorC=L.reduce(function(a,b){ return b.saldoCrown<a.saldoCrown?b:a; }, L[0]);
-  var serRes=[]; if(R.fam) serRes.push({nome:'Família',cor:cor1,valores:[R.inicioFam].concat(L.map(function(l){return l.reservaFam;}))}); if(R.crownF) serRes.push({nome:'Crown',cor:cor2,valores:[R.inicioCrown].concat(L.map(function(l){return l.reservaCrown;}))});
-  var metas=[]; if(R.fam&&R.famMeta) metas.push({valor:R.famMeta,rotulo:'Meta família',cor:cor1}); if(R.crownF&&num(R.crownF.meta)) metas.push({valor:num(R.crownF.meta),rotulo:'Meta Crown',cor:cor2});
-  var gRes=serRes.length?grafico('g-res',labelsG,serRes,{metas:metas,rotulosLongos:longosG,aria:'Reservas da família e da Crown, de hoje até o fim de cada mês'}):'';
-  function td(v,cl){ return '<td class="n'+(cl?' '+cl:'')+'">'+(v==null?'—':brl0(v))+'</td>'; }
-  function linha(rot,campo,opts){ opts=opts||{}; if(opts.seHouver && !L.some(function(l){ return Math.abs(l[campo])>0.5; })) return ''; return '<tr'+(opts.forte?' class="forte"':'')+'><td>'+rot+'</td>'+L.map(function(l){ var v=l[campo]; if(opts.neg && v) v=-v; return td(v,(opts.alertaNeg&&v<0)?'neg':''); }).join('')+'</tr>'; }
-  var fdx=R.fd;
-  var notaFat=[];
-  if(fdx){
-    if(R.sk && fdx.recebidoAntes>0.5) notaFat.push('fora '+brl0(fdx.recebidoAntes)+' já recebido (no saldo de '+dataBR(R.sk.data)+')');
-    if(fdx.recebidoDepois>0.5) notaFat.push('com '+brl0(fdx.recebidoDepois)+' recebido após o saldo');
-    if(fdx.isento>0.5) notaFat.push('fora '+brl0(fdx.isento)+' isento');
+  var R=calcProjecao(), L=R.linhas, ult=L[L.length-1], P=S.proj, ate=nomeMesCurto(ult.ym);
+  function conta(nome,campo,tirar,ini,saldo){
+    var falta=L.filter(function(l){ return l[campo]<-0.5; })[0], usa=L.filter(function(l){ return l[tirar]>0.5; })[0];
+    var pior=L.reduce(function(a,b){ return b[campo]<a[campo]?b:a; }, L[0]);
+    return {nome:nome, campo:campo, ini:ini, saldo:saldo, fim:ult[campo], falta:falta, usa:usa, pior:pior,
+      txt: falta ? 'Falta a partir de '+nomeMesCurto(falta.ym)+'. No pior mês ('+nomeMesCurto(pior.ym)+'), faltam '+brl0(-pior[campo])+'.'
+        : usa ? 'Fecha, mas usa a reserva em '+nomeMesCurto(usa.ym)+' ('+brl0(usa[tirar])+').' : 'Não fica no vermelho em nenhum mês.'};
   }
-  var notaFora=['orçamento '+brl0(R.orc),'menos '+brl0(R.noCartao)+' no cartão'].concat(R.foraJa>0.5?['menos '+brl0(R.foraJa)+' já gasto']:[]).concat(R.depoisLanc>0.5?['mais '+brl0(R.depoisLanc)+' gasto depois do saldo']:[]);
-  function linhaNota(rot,campo,neg,notas){ return '<tr><td>'+rot+'</td>'+L.map(function(l,i){ var v=l[campo]; if(neg&&v) v=-v; return '<td class="n">'+brl0(v)+(i===0&&notas.length?notas.map(function(t){ return '<small class="sub nota-proj">'+esc(t)+'</small>'; }).join(''):'')+'</td>'; }).join('')+'</tr>'; }
-  function linhaFatura(){ return '<tr><td>Fatura do cartão</td>'+L.map(function(l){ return '<td class="n">'+(l.fatura?brl0(-l.fatura):'R$ 0')+'<small class="sub">'+(l.fatura?(l.faturaDepois?'venceu '+dataBR(l.faturaVenc)+', depois do saldo':'vence '+dataBR(l.faturaVenc))+(l.faturaInf?' · informada':' · estimada'):'já paga')+'</small></td>'; }).join('')+'</tr>'; }
-  var tabela='<div class="tab-w"><table class="tab-proj"><thead><tr><th></th>'+L.map(function(l,i){ return '<th class="n">'+esc(mai(labels[i]))+(i===0?'<small>agora</small>':'')+'</th>'; }).join('')+'</tr></thead><tbody>'+
-    '<tr class="grupo-t"><td colspan="'+(L.length+1)+'">Casa</td></tr>'+
-    linha('Pró-labore que entra','entra')+linhaFatura()+linhaNota('Gastos fora do cartão','fora',true,notaFora)+
-    (R.fam?linha('Guardar na reserva (só se sobrar)','guardar',{neg:true})+linha('Tirar da reserva (para cobrir a falta)','tirar',{seHouver:true}):'')+
-    linha('Conta da casa no fim do mês','saldoCasa',{forte:true,alertaNeg:true})+(R.fam?linha('Reserva da família','reservaFam'):'')+
-    '<tr class="grupo-t"><td colspan="'+(L.length+1)+'">Crown</td></tr>'+
-    linhaNota('Faturamento','fat',false,notaFat)+linhaNota('Custos','custos',true,R.custosAj&&Math.abs(R.custos0-R.custosCheio)>0.5?['faltam pagar, de '+brl0(R.custosCheio)]:[])+(num(cfg().impostoPct)?linha('Imposto','imposto',{neg:true}):'')+linha('Pró-labore','pl',{neg:true})+
-    linha('Resultado do mês','resultado',{alertaNeg:true})+linha('Guardar na reserva (só se sobrar)','guardarC',{neg:true})+linha('Tirar da reserva (para cobrir a falta)','tirarC',{seHouver:true})+
-    linha('Conta da Crown no fim do mês','saldoCrown',{forte:true,alertaNeg:true})+(R.crownF?linha('Reserva da Crown','reservaCrown'):'')+
-    '<tr class="grupo-t"><td colspan="'+(L.length+1)+'">Tudo junto</td></tr>'+
-    linha('Contas da casa e da Crown somadas','juntas',{forte:true,alertaNeg:true})+((R.fam||R.crownF)?linha('Contas mais as reservas','tudo',{alertaNeg:true}):'')+
-    '</tbody></table></div>';
-  var tiles=
-    '<div class="cartao tile"><small>Conta da casa em '+esc(nomeMesCurto(ult.ym))+'</small><div class="grande'+(ult.saldoCasa<0?' neg':'')+'">'+brl0(ult.saldoCasa)+'</div><p class="nota">Começa em '+brl0(R.inicioCasa)+(R.sc?' (informado em '+dataBR(R.sc.data)+')':' (saldo ainda não informado)')+'</p></div>'+
-    '<div class="cartao tile"><small>Conta da Crown em '+esc(nomeMesCurto(ult.ym))+'</small><div class="grande'+(ult.saldoCrown<0?' neg':'')+'">'+brl0(ult.saldoCrown)+'</div><p class="nota">Começa em '+brl0(R.inicioCrownConta)+(R.sk?' (informado em '+dataBR(R.sk.data)+')':' (saldo ainda não informado)')+'. Resultado médio de '+brl0(mediaCrown)+' por mês, antes da reserva.</p></div>'+
-    '<div class="cartao tile"><small>Casa e Crown juntas em '+esc(nomeMesCurto(ult.ym))+'</small><div class="grande'+(ult.juntas<0?' neg':'')+'">'+brl0(ult.juntas)+'</div><p class="nota">As duas contas somadas, como se fosse um caixa só. Hoje: '+brl0(R.inicioCasa+R.inicioCrownConta)+'.</p></div>'+
-    '<div class="cartao tile"><small>Mês mais apertado</small><div class="grande'+(pior.saldoCasa<0||piorC.saldoCrown<0?' neg':'')+'">'+esc(nomeMesCurto(pior.saldoCasa<=piorC.saldoCrown?pior.ym:piorC.ym))+'</div><p class="nota">'+
-      'Casa: '+(pior.saldoCasa<0?'faltam '+brl0(-pior.saldoCasa)+' em '+nomeMesCurto(pior.ym):'no mínimo '+brl0(pior.saldoCasa)+' ('+nomeMesCurto(pior.ym)+')')+'. '+
-      'Crown: '+(piorC.saldoCrown<0?'faltam '+brl0(-piorC.saldoCrown)+' em '+nomeMesCurto(piorC.ym):'no mínimo '+brl0(piorC.saldoCrown)+' ('+nomeMesCurto(piorC.ym)+')')+'.</p></div>'+
-    (R.fam?'<div class="cartao tile"><small>Reserva da família</small><div class="grande">'+(chegaFam?esc(nomeMesCurto(chegaFam.ym))+' <small>'+chegaFam.ym.slice(0,4)+'</small>':brl0(ult.reservaFam))+'</div><p class="nota">'+(chegaFam?'Chega aos '+brl0(R.famMeta)+' da meta':'Em '+nomeMesCurto(ult.ym)+', de '+brl0(R.famMeta)+' da meta')+'</p></div>':'')+
-'';
-  return '<div class="pagina"><div><h2 class="h2">Projeções</h2><p class="intro">Como a casa e a Crown ficam do resto de '+nomeMesCurto(L[0].ym)+' até '+nomeMesCurto(ult.ym)+', se o orçamento e os clientes seguirem como estão hoje. A conta sempre parte de hoje, qualquer que seja o mês escolhido no topo.</p></div>'+
-    '<div class="filtros"><div class="seg seg-meses" role="group" aria-label="Quantos meses projetar"><span class="seg-rot">Projetar</span>'+
-      '<button data-act="proj-mais" data-n="-1" aria-label="Um mês a menos"'+(L.length<=2?' disabled':'')+'>−</button>'+
-      '<select class="campo" id="proj-h" aria-label="Meses de projeção">'+Array.apply(null,{length:24}).map(function(_,k){ var m=k+1; return '<option value="'+m+'"'+(m===L.length-1?' selected':'')+'>'+m+(m===1?' mês':' meses')+' à frente (até '+nomeMesCurto(addMes(L[0].ym,m))+')</option>'; }).join('')+'</select>'+
-      '<button data-act="proj-mais" data-n="1" aria-label="Um mês a mais"'+(L.length>=25?' disabled':'')+'>+</button></div>'+
-      '<div class="seg" role="group" aria-label="Orçamento">'+seg('modo','minimo','Orçamento mínimo')+seg('modo','ideal','Ideal')+'</div>'+
-      '<div class="seg" role="group" aria-label="Novos clientes por mês"><span class="seg-rot">Novos clientes por mês</span>'+seg('novos',0,'0')+seg('novos',1,'1')+seg('novos',2,'2')+seg('novos',3,'3')+'</div></div>'+
-    partida+
-    (!R.sc||!R.sk?'<div class="faixa"><span><b>Informe o saldo da conta '+(!R.sc&&!R.sk?'da casa e da Crown':!R.sc?'da casa':'da Crown')+'</b> para a projeção partir do número real. Por enquanto '+(!R.sc&&!R.sk?'elas começam':'ela começa')+' em R$ 0. <button class="btn btn-escuro btn-p" data-act="ver" data-v="ajustar">Ajustar finanças</button></span></div>':'')+
-      (velhos.length?'<div class="faixa"><span><b>'+velhos.join(' e ')+'.</b> O mês atual só fecha certo com os dois saldos de hoje. '+velhosBt.join(' ')+' <button class="btn btn-claro btn-p" data-act="ver" data-v="ajustar">Informar outro valor</button></span></div>':'')+
-    '<div class="grade tiles">'+tiles+'</div>'+
-    '<section class="secao"><div class="cartao"><h4>Contas no fim de cada mês</h4>'+legenda(serContas)+gCasa+'</div></section>'+
-    (gRes?'<section class="secao"><div class="cartao"><h4>Reservas</h4>'+legenda(serRes)+gRes+'</div></section>':'')+
-    '<section class="secao"><p class="rot">Mês a mês</p><div class="painel">'+tabela+'</div></section>'+
-    '<section class="secao"><p class="rot">Como a conta é feita</p><div class="cartao"><ul class="premissas">'+
-      '<li>Em cada mês, a casa paga a fatura do cartão que vence nele e os gastos feitos fora do cartão (Pix, boleto, débito, dinheiro). As compras no cartão de um mês entram na fatura do mês seguinte.</li>'+
-      '<li>Fatura: vale o valor informado em Ajustar finanças, mais as compras lançadas depois. Quando não há valor informado, conta o que o orçamento põe no cartão ('+brl0(R.noCartao)+' por mês; dá para corrigir em Ajustar finanças).</li>'+
-      '<li>Gastos fora do cartão: o orçamento ('+brl0(R.orc)+') menos a parte no cartão, ou seja, '+brl0(R.foraCartao)+' por mês. No mês atual, só o que ainda falta gastar.</li>'+
-      '<li>A casa recebe '+brl0(proLabore())+' de pró-labore por mês'+(R.plRec?' (o deste mês já entrou)':'')+'.'+(R.fam?' A reserva da família só recebe quando sobra dinheiro na conta, até '+brl0(R.famMensal)+' por mês. Quando a conta fica negativa, o que falta sai da reserva, enquanto houver.':'')+'</li>'+
-      '<li>Na Crown vale a mesma regra: a reserva recebe até '+num(cfg().reservaEmpresa.metaPct)+'% do faturamento só quando sobra, e cobre a conta quando ela fica negativa.</li>'+
-      '<li>Na Crown, a conta começa no saldo informado'+(R.sk?' em '+dataBR(R.sk.data):' (ainda não informado: R$ 0)')+'. No mês atual entra só o que falta receber dos clientes.'+(R.plRec?' O pró-labore deste mês já foi pago e não sai de novo.':'')+'</li>'+
-      '<li>Na Crown, os clientes ativos de hoje continuam pagando ('+brl0(soma(clientesAtivos(),function(c){return num(c.valor);}))+' por mês). Isenções só valem no mês marcado.'+(num(P.novos)?' Entram '+P.novos+' cliente'+(P.novos>1?'s':'')+' novo'+(P.novos>1?'s':'')+' por mês, com ticket de '+brl0(num(cfg().metaClientes.ticketMedio))+'.':'')+'</li>'+
-    '</ul></div></section></div>';
+  var casa=conta('Casa','saldoCasa','tirar',R.inicioCasa,R.sc), crown=conta('Crown','saldoCrown','tirarC',R.inicioCrownConta,R.sk);
+  var ruins=[casa,crown].filter(function(c){ return c.falta; });
+  var frase=ruins.length===2 ? 'Falta dinheiro na casa e na Crown até '+ate+'.' : ruins.length ? 'Falta dinheiro na '+(ruins[0].nome==='Casa'?'casa':'Crown')+' em '+nomeMesCurto(ruins[0].falta.ym)+'.' : 'O dinheiro dá até '+ate+'.';
+  function seg(k,v,txt){ return '<button data-act="proj" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(String(k==='modo'?R.modo:k==='h'?L.length-1:P[k]||0)===String(v))+'">'+txt+'</button>'; }
+  function mais(id,titulo,corpo){ return '<details class="pj-mais" data-pj="'+id+'"'+(S.projAberto[id]?' open':'')+'><summary>'+titulo+'</summary><div>'+corpo+'</div></details>'; }
+
+  /* Um aviso só: saldo que falta ou que ficou velho */
+  var hj=hoje(), aviso='', sem=[casa,crown].filter(function(c){ return !c.saldo; });
+  var velhos=[casa,crown].filter(function(c){ return c.saldo && (new Date(hj)-new Date(c.saldo.data))/864e5>5; });
+  if(sem.length) aviso='Falta informar o saldo da '+sem.map(function(c){ return c.nome==='Casa'?'casa':'Crown'; }).join(' e da ')+'. Por enquanto a conta começa em R$ 0.';
+  else if(velhos.length) aviso='O saldo da '+velhos.map(function(c){ return (c.nome==='Casa'?'casa':'Crown')+' é de '+dataBR(c.saldo.data); }).join(' e o da ')+'. Atualize para a conta sair certa.';
+
+  function cartao(c){
+    return '<div class="cartao"><h4>'+c.nome+' '+(c.falta?'<span class="pill alerta">falta</span>':c.usa?'<span class="pill aviso">usa a reserva</span>':'<span class="pill ok">fecha</span>')+'</h4>'+
+      '<div class="grande'+(c.fim<-0.5?' neg':'')+'">'+brl0(c.fim)+'<small>no fim de '+ate+'</small></div><p class="nota">Hoje: '+brl0(c.ini)+'. '+c.txt+'</p></div>';
+  }
+  var rotulos=['hoje'].concat(L.map(function(l,i){ return rotMes(l.ym,i); })), longos=['Hoje'].concat(L.map(function(l){ return 'Fim de '+nomeMes(l.ym); }));
+  var ser=[{nome:'Casa',cor:'var(--serie-1)',valores:[casa.ini].concat(L.map(function(l){ return l.saldoCasa; }))},{nome:'Crown',cor:'var(--serie-2)',valores:[crown.ini].concat(L.map(function(l){ return l.saldoCrown; }))}];
+
+  function item(rot,v,obs){ return Math.abs(v)>0.5 ? '<div><span>'+rot+(obs?' <small>'+obs+'</small>':'')+'</span><b>'+(v<0?'−':'+')+brl0(Math.abs(v))+'</b></div>' : ''; }
+  function fica(v){ return '<div class="total'+(v<-0.5?' neg':'')+'"><span>Fica no fim do mês</span><b>'+brl0(v)+'</b></div>'; }
+  var meses=L.map(function(l,i){
+    return '<details class="pj-mes" data-pj="'+l.ym+'"'+(S.projAberto[l.ym]?' open':'')+'><summary><span>'+mai(nomeMesCurto(l.ym))+(i===0||l.ym.slice(5)==='01'?' <small class="nota">'+l.ym.slice(0,4)+'</small>':'')+'</span><b'+(l.saldoCasa<-0.5?' class="neg"':'')+'>'+brl0(l.saldoCasa)+'</b><b'+(l.saldoCrown<-0.5?' class="neg"':'')+'>'+brl0(l.saldoCrown)+'</b></summary><div class="pj-det">'+
+      '<div><p class="rot">Casa</p><div class="linhas">'+item('Pró-labore',l.entra)+item('Cartão pessoal',-l.fatura,'vence '+dataBR(l.faturaVenc)+(l.faturaInf?'':', estimado'))+item('Pix, boleto e débito',-l.fora,i===0?'o que falta gastar':'')+item('Guarda na reserva',-l.guardar)+item('Tira da reserva',l.tirar)+fica(l.saldoCasa)+'</div></div>'+
+      '<div><p class="rot">Crown</p><div class="linhas">'+item('Clientes',l.fat,i===0?'o que falta receber':'')+item('Custos',-l.custos,i===0&&R.custosAj?'o que falta pagar':'')+item('Imposto',-l.imposto)+item('Compras no cartão empresarial',-l.faturaE,'vence '+dataBR(l.faturaEVenc))+item('Pró-labore',-l.pl)+item('Guarda na reserva',-l.guardarC)+item('Tira da reserva',l.tirarC)+fica(l.saldoCrown)+'</div></div></div></details>';
+  }).join('');
+
+  var serRes=[], metas=[], crownMeta=R.crownF?num(R.crownF.meta):0, chega=R.fam&&R.famMeta?L.filter(function(l){ return l.reservaFam>=R.famMeta-0.5; })[0]:null;
+  if(R.fam){ serRes.push({nome:'Família',cor:'var(--serie-1)',valores:[R.inicioFam].concat(L.map(function(l){ return l.reservaFam; }))}); if(R.famMeta) metas.push({valor:R.famMeta,rotulo:'Meta família',cor:'var(--serie-1)'}); }
+  if(R.crownF){ serRes.push({nome:'Crown',cor:'var(--serie-2)',valores:[R.inicioCrown].concat(L.map(function(l){ return l.reservaCrown; }))}); if(crownMeta) metas.push({valor:crownMeta,rotulo:'Meta Crown',cor:'var(--serie-2)'}); }
+  var reservas=serRes.length ? '<p class="nota">'+(R.fam?(chega?'A reserva da família chega à meta de '+brl0(R.famMeta)+' em '+nomeMes(chega.ym)+'.':'A reserva da família chega a '+brl0(ult.reservaFam)+' em '+ate+(R.famMeta?', de '+brl0(R.famMeta)+' da meta':'')+'.'):'')+(R.crownF?' A da Crown, a '+brl0(ult.reservaCrown)+'.':'')+'</p>'+legenda(serRes)+grafico('g-res',rotulos,serRes,{metas:metas,rotulosLongos:longos,aria:'Reservas da família e da Crown, de hoje até o fim de cada mês'}) : '';
+
+  var depois=recebDepoisLista(R.sk), mes0=nomeMesCurto(L[0].ym);
+  var simular='<div class="filtros"><div class="seg" role="group" aria-label="Orçamento da casa"><span class="seg-rot">Orçamento</span>'+seg('modo','minimo','Mínimo')+seg('modo','ideal','Ideal')+'</div>'+
+    '<div class="seg" role="group" aria-label="Clientes novos por mês"><span class="seg-rot">Clientes novos por mês</span>'+[0,1,2,3].map(function(n){ return seg('novos',n,n); }).join('')+'</div></div><p class="nota">Cada cliente novo entra com '+brl0(num(cfg().metaClientes.ticketMedio))+' por mês.</p>';
+  var regras='<ul class="premissas">'+
+    '<li>O pró-labore de '+mes0+' '+(R.plRec?'já entrou':'ainda vai entrar')+' na casa. <button class="link" data-act="pl-alternar">'+(R.plRec?'Ainda não entrou':'Já entrou')+'</button></li>'+
+    (depois.length?'<li>Contam como recebidos depois do saldo da Crown: '+depois.map(function(x){ return esc(x.nome); }).join(', ')+'. <button class="link" data-act="receb-no-saldo">Já estavam no saldo</button></li>':'')+
+    '<li>Casa: cada mês paga a fatura que vence nele e '+brl0(R.foraCartao)+' de Pix, boleto e débito. Fatura sem valor informado conta '+brl0(R.noCartao)+'.</li>'+
+    '<li>Crown: os clientes de hoje continuam pagando, e quem já tem mês de saída para de contar nele. As compras no cartão empresarial somam aos custos fixos.</li>'+
+    '<li>As reservas só recebem quando sobra dinheiro e cobrem a conta quando falta.</li></ul>'+
+    '<div class="acoes"><button class="btn btn-claro btn-p" data-act="ver" data-v="ajustar">Ajustar finanças</button></div>';
+
+  return '<div class="pagina"><div class="pj-topo"><div><h2 class="h2">Projeções</h2><p class="pj-frase">'+frase+'</p></div>'+
+      '<div class="seg" role="group" aria-label="Até quando projetar">'+seg('h',3,'3 meses')+seg('h',6,'6 meses')+seg('h',12,'1 ano')+'</div></div>'+
+    (aviso?'<div class="faixa"><span>'+aviso+' <button class="btn btn-escuro btn-p" data-act="ver" data-v="ajustar">Atualizar saldos</button></span></div>':'')+
+    '<div class="grade pj-contas">'+cartao(casa)+cartao(crown)+'</div>'+
+    '<section class="secao"><div class="cartao"><h4>Dinheiro em conta</h4>'+legenda(ser)+grafico('g-casa',rotulos,ser,{negAlerta:true,rotulosLongos:longos,aria:'Saldo das contas da casa e da Crown, de hoje até o fim de cada mês'})+'</div></section>'+
+    '<section class="secao"><p class="rot">Quanto fica em cada mês · toque para ver o que entra e sai</p><div class="painel"><div class="pj-cab"><span>Mês</span><span>Casa</span><span>Crown</span><span></span></div>'+meses+'</div></section>'+
+    '<section class="secao"><div class="painel">'+mais('simular','Simular outro cenário',simular)+(reservas?mais('reservas','Reservas',reservas):'')+mais('regras','Como a conta é feita',regras)+'</div></section></div>';
 }
 
 /* ---------- Vista: Ajustes ---------- */
@@ -2074,7 +2075,7 @@ function vAjustes(){
   var c=cfg();
   var ltA=LIT.dia(hoje()), ouroA=c.corApp==='ouro';
   return '<div class="pagina"><div><h2 class="h2"><em>Ajustes</em></h2><p class="intro">Os números que sustentam os cálculos. Mude quando algo mudar de verdade.</p></div>'+
-    '<div class="forma"><h3>Cartão de crédito</h3><div class="campos">'+campoCfg('Dia em que a fatura fecha','cartao.fecha',c.cartao.fecha)+campoCfg('Dia do vencimento','cartao.vence',c.cartao.vence)+'</div></div>'+
+    '<div class="forma"><h3>Cartões de crédito</h3>'+Object.keys(CARTOES).map(function(k){ var d=diasCartao(k), base=k==='empresa'?'cartaoEmpresa':'cartao'; return '<p class="rot">'+CARTOES[k].nome+' <small class="nota">sai da conta da '+(k==='empresa'?'Crown':'casa')+'</small></p><div class="campos">'+campoCfg('Fecha no dia',base+'.fecha',d.fecha)+campoCfg('Vence no dia',base+'.vence',d.vence)+'</div>'; }).join('')+'<p class="nota">Vencimento em dia menor que o do fechamento cai no mês seguinte.</p></div>'+
     '<div class="forma"><h3>Pró-labore</h3><div class="campos">'+campoCfg('Custo da casa','proLabore.vida',c.proLabore.vida)+campoCfg('Para guardar','proLabore.guardar',c.proLabore.guardar,'20% do pró-labore é o mínimo saudável')+'</div></div>'+
     '<div class="forma"><h3>Crown</h3><div class="campos">'+campoCfg('Imposto hoje (%)','impostoPct',c.impostoPct,'MEI: deixe 0')+campoCfg('Imposto do Simples (%)','impostoSimuladoPct',c.impostoSimuladoPct)+campoCfg('Reserva mínima (%)','reservaEmpresa.minPct',c.reservaEmpresa.minPct)+campoCfg('Reserva realista (%)','reservaEmpresa.metaPct',c.reservaEmpresa.metaPct)+campoCfg('Reserva ideal (%)','reservaEmpresa.idealPct',c.reservaEmpresa.idealPct)+'</div></div>'+
     '<div class="forma"><h3>Meta de clientes</h3><div class="campos">'+campoCfg('Pró-labore só da agência','metaClientes.proLaboreAlvo',c.metaClientes.proLaboreAlvo)+campoCfg('Ticket médio por cliente','metaClientes.ticketMedio',c.metaClientes.ticketMedio)+'</div></div>'+
@@ -2180,8 +2181,8 @@ function mvDetalheCx(cx){
 }
 /* Etiqueta do lançamento: fora do crédito já saiu da conta; no crédito fica pendente até a fatura vencer */
 function mvEtqLanc(l){
-  if(l.forma!=='credito') return '<span class="mv-etq ok">Pago</span>';
-  var v=dataVencto(venctoDe(l.data));
+  if(!ehCredito(l.forma)) return '<span class="mv-etq ok">Pago</span>';
+  var c=cartaoDaForma(l.forma), v=dataVencto(venctoDe(l.data,c),c);
   return v>=hoje() ? '<span class="mv-etq pendente" title="Vai na fatura que vence '+dataBR(v)+'">Pendente · fatura '+dataBR(v)+'</span>' : '<span class="mv-etq ok" title="Fatura venceu em '+dataBR(v)+'">Pago na fatura</span>';
 }
 var MV_ST={recebido:['ok','Pago'], pendente:['pendente','Pendente'], atrasado:['falha','Atrasado'], isento:['neutro','Isento']};
@@ -2244,7 +2245,7 @@ function mvItensCli(el){
     return {rotulo:rot[k], fazer:function(){ var s=document.querySelector('select[data-rec="'+CSS.escape(id)+'"]'); if(s){ s.value=k; s.dispatchEvent(new Event('change',{bubbles:true})); } }};
   }).concat([
     {rotulo:'Mudar o valor', fazer:function(){ var c=document.querySelector('[data-cli="'+CSS.escape(id)+'"][data-f="valor"]'); if(c){ c.focus(); c.select(); } }},
-    {rotulo:'Encerrar cliente', perigo:true, fazer:function(){ mvAgir({act:'cli-inativar',id:id}); }}
+    {rotulo:'Saiu da agência', perigo:true, fazer:function(){ mvAgir({act:'cli-inativar',id:id}); }}
   ]);
 }
 /* A linha do cliente é quase toda de campos, e o kit deixa os campos para o menu do navegador. Campo que não está em
@@ -2402,7 +2403,6 @@ document.addEventListener('click',function(ev){
         render(); toast(novo?'Pró-labore marcado como já recebido':'Pró-labore marcado como ainda a receber','A projeção de '+nomeMesCurto(ymA)+' foi refeita.',false,{rotulo:'Desfazer',fn:function(){ S.db.doc('ajustes/'+r.id)['delete']().then(function(){ render(); toast('Desfeito'); }); }});
       });
     })(); break;
-    case 'proj-mais': (function(){ S.proj.h=Math.max(1,Math.min(24,(Math.round(num(S.proj.h))||6)+Number(el.dataset.n))); try{ localStorage.setItem('celeiro-proj',JSON.stringify(S.proj)); }catch(e){} render(); })(); break;
     case 'proj': (function(){ var k=el.dataset.k, v=el.dataset.v; S.proj[k]= k==='modo'?v:Number(v); try{ localStorage.setItem('celeiro-proj',JSON.stringify(S.proj)); }catch(e){} render(); })(); break;
     case 'aj-rm':
       (function(){
@@ -2429,9 +2429,11 @@ document.addEventListener('click',function(ev){
       (function(){
         if(!exigirDb()) return;
         var cid=el.dataset.id, c=S.clientes.filter(function(x){return x.id===cid;})[0]; if(!c) return;
-        S.db.doc('clientes/'+cid).update({ativo:false}).then(function(){ toast(c.nome+' encerrado','Saiu do faturamento previsto. Fica na lista de clientes encerrados.',false,{rotulo:'Desfazer',fn:function(){ S.db.doc('clientes/'+cid).update({ativo:true}).then(function(){ toast(c.nome+' voltou'); render(); },falhaDesfazer); }}); }).catch(function(){ toast('Não salvei','Tente de novo.'); });
+        /* Já pagou este mês: o mês conta e a saída vale a partir do seguinte */
+        var pagou=statusCliente(c)==='recebido', ym=pagou?addMes(S.mes,1):S.mes, antes=c.saiu||null;
+        S.db.doc('clientes/'+cid).update({saiu:ym}).then(function(){ toast(c.nome+' sai a partir de '+nomeMes(ym),(pagou?mai(nomeMesCurto(S.mes))+' já foi pago, então continua contando. ':'')+'Os meses anteriores não mudam.',false,{rotulo:'Desfazer',fn:function(){ S.db.doc('clientes/'+cid).update({saiu:antes}).then(function(){ toast(c.nome+' voltou'); render(); },falhaDesfazer); }}); }).catch(function(){ toast('Não salvei','Tente de novo.'); });
       })(); break;
-    case 'cli-reativar': if(exigirDb()) S.db.doc('clientes/'+el.dataset.id).update({ativo:true}); break;
+    case 'cli-reativar': if(exigirDb()) S.db.doc('clientes/'+el.dataset.id).update({ativo:true,saiu:null}).catch(function(){ toast('Não salvei','Tente de novo.'); }); break;
     case 'av-rec': var avR=S.receb.avulsos[+el.dataset.i]; avR.recebido=!avR.recebido; if(avR.recebido) avR.em=new Date().toISOString(); else delete avR.em; salvarReceb(); render(); break;
     case 'av-rm': (function(){ var foto=fotoReceb(), a=S.receb.avulsos.splice(+el.dataset.i,1)[0]; salvarReceb(); render(); toast('"'+((a&&a.desc)||'Entrada')+'" apagada','',false,desfazerReceb(foto,S.mes,'Entrada voltou')); })(); break;
     case 'custo-add': S.cfg.custosEmpresa.push({id:uid(),nome:'Novo custo',valor:0}); salvarCfg(); render(); break;
@@ -2446,7 +2448,7 @@ document.addEventListener('click',function(ev){
     case 'parar-print': if(printCtl) printCtl.abort(); break;
   }
 });
-document.addEventListener('toggle',function(ev){ var d=ev.target; if(!d || d.tagName!=='DETAILS') return; if(d.open) d.classList.add('abriu'); if(d.classList.contains('cxv')) S.cxAbertas[d.dataset.cx]=d.open; },true);
+document.addEventListener('toggle',function(ev){ var d=ev.target; if(!d || d.tagName!=='DETAILS') return; if(d.open) d.classList.add('abriu'); if(d.classList.contains('cxv')) S.cxAbertas[d.dataset.cx]=d.open; if(d.dataset.pj) S.projAberto[d.dataset.pj]=d.open; },true);
 document.addEventListener('keydown',function(ev){
   if(ev.key==='Escape' && document.getElementById('camada').innerHTML){ fecharCamada(); }
   if((ev.key==='Enter'||ev.key===' ') && ev.target.classList && ev.target.classList.contains('lc')){ ev.preventDefault(); ev.target.click(); }
@@ -2460,11 +2462,14 @@ document.addEventListener('change',function(ev){
     if(mF){ if(mF[2]==='fixa') escolherContaFixa(mF[1]); else atualizarContaFixa(mF[1]); return; }
   }
   if(el.id==='filtro-cx'){ S.filtroCx=el.value; render(); return; }
-  if(el.id==='proj-h'){ S.proj.h=Number(el.value)||6; try{ localStorage.setItem('celeiro-proj',JSON.stringify(S.proj)); }catch(e){} render(); return; }
   if(el.name==='cor-app' && S.cfg){ S.cfg.corApp=el.value; salvarCfg(); render(); return; }
   if(el.dataset.cfg){
     var v = el.dataset.tipo==='num' ? num(el.value) : el.dataset.tipo==='bool' ? !!el.checked : el.dataset.tipo==='numOuVazio' ? (String(el.value).trim()===''?null:num(el.value)) : el.value;
     setPath(S.cfg, el.dataset.cfg, v); salvarCfg(); pedirRenderDepois(); return;
+  }
+  if(el.dataset.cliSaiu){
+    if(exigirDb() && el.value) S.db.doc('clientes/'+el.dataset.cliSaiu).update({ativo:true,saiu:el.value}).then(function(){ toast('Saída em '+nomeMes(el.value),'Volta a contar nos meses antes desse.'); }).catch(function(){ toast('Não salvei o cliente','Tente de novo.'); });
+    return;
   }
   if(el.dataset.cli){
     if(!exigirDb()) return;

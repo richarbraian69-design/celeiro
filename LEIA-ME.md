@@ -117,3 +117,7 @@ O JARVIS faz pelo servidor tudo o que a tela faz com os dados, nas rotas `/api/j
 - Caixinhas, itens, reservas e clientes aceitam o nome (ou o id) no caminho. Contas de acesso, senhas e importar/exportar continuam só na tela.
 - Tudo o que ele grava fica com `por: jarvis` no registro e "JARVIS" no campo por/editadoPor que a tela mostra; dá para desfazer pela tela como qualquer mudança. Quem exige a palavra-código para mexer em dinheiro é o lado do JARVIS (`celeiro.py`).
 - Para desligar, apague a variável `JARVIS_TOKEN_SHA256`.
+
+## Esqueci a senha do administrador
+
+No Railway, crie a variável `CELEIRO_SENHA_TEMPORARIA` com uma senha provisória. Quando o servidor reiniciar, o administrador entra com ela. Depois troque em Ajustes, na sua conta. No fim, apague a variável. Cada valor só é aplicado uma vez.
