@@ -1268,8 +1268,8 @@ function juntasDoMes(){
   var fat=faturamento(), base=fat.previsto, custos=custoEmpresa()-custosNoCartao(), impV=base*num(cfg().impostoPct)/100;
   var ym=S.mes, venc=dataVencto(ym), orc=orcSemReserva(), noC=Math.min(orc,gastoNormalCartao());
   var fatura=faturaPrevista(ym,'pessoal'), fatE=faturaPrevista(ym,'empresa'), fora=Math.max(0,orc-noC-orcCartaoEmpresa());
-  var total=base-custos-impV-fatura-fora-fatE;
-  return {base:base, custos:custos, impV:impV, venc:venc, informada:!!ajusteFatura(ym), fatura:fatura, fora:fora, orc:orc, noC:noC, fatE:fatE, total:total};
+  var fut=soma(futuras().filter(function(f){ return ymDe(f.data)===ym; }),function(f){ return num(f.valor); }), total=base-custos-impV-fatura-fora-fatE-fut;
+  return {base:base, custos:custos, impV:impV, venc:venc, informada:!!ajusteFatura(ym), fatura:fatura, fora:fora, orc:orc, noC:noC, fatE:fatE, fut:fut, total:total};
 }
 
 
@@ -1797,8 +1797,8 @@ function resumoRecebHtml(RR){
 }
 /* Para onde vai o que entra dos clientes: uma barra por linha, na mesma escala */
 function graficoSaidas(J){
-  var linhas=[['Entra dos clientes',J.base,'entra'],['Custos da Crown',J.custos,''],['Imposto',J.impV,''],['Cartão pessoal',J.fatura,''],['Cartão empresarial',J.fatE,''],['Casa fora do cartão',J.fora,'']].filter(function(l,i){ return i<1 || l[1]>0; });
-  var sai=J.custos+J.impV+J.fatura+J.fora+J.fatE, max=Math.max(J.base,sai,1);
+  var linhas=[['Entra dos clientes',J.base,'entra'],['Custos da Crown',J.custos,''],['Imposto',J.impV,''],['Cartão pessoal',J.fatura,''],['Cartão empresarial',J.fatE,''],['Casa fora do cartão',J.fora,''],['Contas futuras',J.fut,'']].filter(function(l,i){ return i<1 || l[1]>0; });
+  var sai=J.custos+J.impV+J.fatura+J.fora+J.fatE+J.fut, max=Math.max(J.base,sai,1);
   linhas.push([J.total<0?'Falta no mês':'Sobra no mês',Math.abs(J.total),J.total<0?'neg':'pos']);
   return '<div class="cartao"><h4>Para onde vai o que entra em '+nomeMesCurto(S.mes)+'</h4><div class="hbarras">'+linhas.map(function(l){
     var w=Math.max(l[1]>0?0.6:0,l[1]/max*100);
@@ -1832,10 +1832,11 @@ function vEmpresa(){
     '<div><span>Cartão pessoal (vence '+dataBR(J.venc)+(J.informada?'':', estimada')+')</span><b>−'+brl0(J.fatura)+'</b></div>'+
     (J.fatE?'<div><span>Cartão empresarial (vence '+dataBR(dataVencto(S.mes,'empresa'))+')</span><b>−'+brl0(J.fatE)+'</b></div>':'')+
     '<div><span>Gastos da casa fora do cartão</span><b>−'+brl0(J.fora)+'</b></div>'+
+    (J.fut?'<div><span>Contas futuras</span><b>−'+brl0(J.fut)+'</b></div>':'')+
     '<div class="total'+(J.total<0?' neg':'')+'"><span>'+(J.total<0?'Falta no mês':'Sobra no mês')+'</span><b>'+brl0(Math.abs(J.total))+'</b></div></div>'+
     '<p class="nota">O que sobrar é o que dá para guardar. Do orçamento da casa de '+brl0(J.orc)+', '+brl0(J.noC)+' vão no cartão e só saem na fatura do mês seguinte.</p></div>';
   function mt(rot,valor,obs){ var fr=valor?Math.min(1,base/valor):0; return '<div class="meta"><div class="meta-topo"><span>'+rot+'</span><b>'+brl0(valor)+'</b></div><div class="barra'+(base>=valor?'':' ouro')+'"><i style="width:'+(fr*100).toFixed(1)+'%"></i></div><p class="nota">'+(base>=valor?'Batido com o previsto de '+nomeMesCurto(S.mes)+'.':'Faltam '+brl0(valor-base)+'.')+(obs?' '+obs:'')+'</p></div>'; }
-  var sai=J.custos+J.fatE+J.fatura+J.fora, precisa=function(pc){ return pc<100?sai/(1-pc/100):0; };
+  var sai=J.custos+J.fatE+J.fatura+J.fora+J.fut, precisa=function(pc){ return pc<100?sai/(1-pc/100):0; };
   var metas='<div class="cartao"><h4>Quanto precisa entrar</h4><div class="metas">'+mt('Para pagar a Crown e a casa',precisa(imp))+'</div>'+(imp?'':'<p class="nota">Com o Simples (cerca de '+pct(impSim)+'), sobe para <b>'+brl0(precisa(impSim))+'</b>.</p>')+'</div>';
 
   // clientes
