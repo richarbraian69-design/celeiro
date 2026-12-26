@@ -1296,6 +1296,20 @@ function assinarRecebHoje(){
   if(!S.db || subRecebHoje) return;
   subRecebHoje = S.db.doc('recebimentos/'+ymDe(hoje())).onSnapshot(function(s){ S.recebHoje = s.exists ? JSON.parse(JSON.stringify(s.data())) : {itens:{},avulsos:[]}; pedirRender(); }, erroDb);
 }
+/* Todos os meses, para a projeção ler as isenções e entradas avulsas de cada um. O mês aberto na tela usa S.receb, que já tem o que acabou de mudar */
+var subRecebMes=null;
+function assinarRecebMes(){
+  if(!S.db || subRecebMes) return;
+  subRecebMes = S.db.collection('recebimentos').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ o[d.id]=JSON.parse(JSON.stringify(d.data())); }); S.recebMes=o; pedirRender(); }, erroDb);
+}
+function recebDoMes(ym){ return (S.mes===ym && S.receb) || (S.recebMes||{})[ym] || {itens:{},avulsos:[]}; }
+/* O que ainda entra num mês à frente: fora isentos e fora o que foi pago adiantado antes do saldo informado (já está nele) */
+function entraNoMes(ym,sk){
+  var rb=recebDoMes(ym), itens=rb.itens||{}, q=rb.quando||{};
+  function noSaldo(em){ return !!sk && !depoisDoSaldo(em,sk); }
+  return soma(clientesAtivos(ym),function(c){ var st=itens[c.id]; return st==='isento' || (st==='recebido' && noSaldo(q[c.id])) ? 0 : num(c.valor); })+
+    soma(rb.avulsos||[],function(a){ return a.recebido && noSaldo(a.em) ? 0 : num(a.valor); });
+}
 function recebDeHoje(){ return (S.mes===ymDe(hoje()) ? S.receb : S.recebHoje) || {itens:{},avulsos:[]}; }
 function erroDb(e){ toast('Não consegui ler os dados agora', e && e.code==='revoked' ? 'O acesso a este painel mudou.' : 'Recarregue a página em instantes.'); }
 
@@ -1991,7 +2005,7 @@ function calcProjecao(){
   var inicio=(sc?sc.v:0)+(sk?sk.v:0)+reservas, fica=inicio, linhas=[], falta=faltaPagar().filter(function(l){ return !l.cartao; });
   for(var i=0;i<=H;i++){
     var ym=addMes(ym0,i), crown=[], casa=[], por=function(x){ if(x.valor>0.5) (x.de==='crown'?crown:casa).push(x); };
-    var clientes=i===0 ? faturamentoDetalhe(ultimoAjuste('saldo','crown')).pendente : soma(clientesAtivos(ym),function(c){ return num(c.valor); })+num(P.novos)*i*ticket;
+    var clientes=i===0 ? faturamentoDetalhe(ultimoAjuste('saldo','crown')).pendente : entraNoMes(ym,ultimoAjuste('saldo','crown'))+num(P.novos)*i*ticket;
     if(i===0) falta.forEach(por);
     else {
       por({nome:'Custos fixos', sub:custosNoCartao()>0?'fora do cartão':'', valor:custos, de:'crown'});
@@ -2108,7 +2122,7 @@ function vProjecoes(){
     '<li>Pró-labore e reservas estão fora da conta: o que sobra no fim do mês é o que dá para guardar.</li>'+
     '<li>Este mês: o saldo de hoje, mais o que falta receber, menos o que está em A pagar.</li>'+
     '<li>Próximos meses, casa: o orçamento é de '+brl0(R.orc)+'. Desses, '+brl0(R.noCartao)+' vão no cartão e saem na fatura do mês seguinte; '+brl0(R.fora)+' são Pix, boleto e débito.</li>'+
-    '<li>Próximos meses, Crown: os clientes de hoje continuam pagando, e quem tem mês de saída para de contar nele.</li>'+
+    '<li>Próximos meses, Crown: os clientes de hoje continuam pagando. Isento, entrada avulsa e mês de saída valem como estão na aba Crown de cada mês.</li>'+
     (depois.length?'<li>Contam como recebidos depois do saldo da Crown: '+depois.map(function(x){ return esc(x.nome); }).join(', ')+'. <button class="link" data-act="receb-no-saldo">Já estavam no saldo</button></li>':'')+'</ul>';
 
   return '<div class="pagina"><div class="pj-topo"><div><h2 class="h2">Projeções</h2><p class="pj-frase">'+frase+'</p></div>'+
@@ -2980,7 +2994,7 @@ function entrar(usuario){
   db.collection('movimentos').onSnapshot(function(snap){ S.movs=snap.docs.map(function(d){ var x=d.data(); x.id=d.id; x.valor=num(x.valor); return x; }); pedirRender(); });
   db.collection('ajustes').onSnapshot(function(snap){ S.ajustes=snap.docs.map(function(d){ var x=d.data(); x.id=d.id; x.valor=num(x.valor); x.diferenca=num(x.diferenca); return x; }); pedirRender(); });
   db.collection('exames').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ o[d.id]=d.data(); }); S.exames=o; pedirRender(); });
-  assinarLanc(); assinarReceb(); assinarRecebHoje();
+  assinarLanc(); assinarReceb(); assinarRecebHoje(); assinarRecebMes();
   db.iniciar().catch(function(e){ document.getElementById('vista').innerHTML='<div class="pagina"><div class="carregando"><p>'+esc(e.message||'Não consegui carregar os dados.')+'</p><button class="btn btn-escuro" data-act="recarregar">Tentar de novo</button></div></div>'; });
 }
 aplicarCorApp();
