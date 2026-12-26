@@ -566,7 +566,7 @@ function cartaoCel(cfg, empresa) {
 }
 function ajustesDe(tipo, ref) { return colecao('ajustes').filter(a => a.tipo === tipo && (ref === undefined || a.ref === ref)).sort((a, b) => String(b.em).localeCompare(String(a.em))); }
 function faturaCel(e, ymV, empresa) {
-  const c = cartaoCel(e.cfg, empresa), compras = e.lanc.filter(l => l.forma === (empresa ? 'credito_empresa' : 'credito') && c.venctoDe(String(l.data)) === ymV), aj = empresa ? null : ajustesDe('fatura', ymV)[0];
+  const c = cartaoCel(e.cfg, empresa), compras = e.lanc.filter(l => l.forma === (empresa ? 'credito_empresa' : 'credito') && c.venctoDe(String(l.data)) === ymV), aj = ajustesDe('fatura', (empresa ? 'empresa@' : '') + ymV)[0];
   const total = aj ? num(aj.valor) + soma(compras.filter(l => l.data > aj.data), l => l.valor) : soma(compras, l => l.valor);
   return { vencimento: ymV + '-' + pad(c.vence), periodo: c.periodo(ymV), compras, total: r2(total), informada: aj ? { valor: r2(num(aj.valor)), em: aj.data, por: aj.por || '' } : null };
 }
@@ -741,9 +741,9 @@ jarvis.post('/saldos', rota((req, res) => {
     else { valor = num(b.valor); if (!isFinite(valor) || Math.abs(valor) > 1e8) throw new Erro('Valor inválido.'); }
     doc = { tipo: 'saldo', ref, valor: r2(valor), data: hoje, em, por: 'JARVIS' };
   } else if (tipo === 'fatura') {
-    const e = estadoCeleiro(), c = cartaoCel(e.cfg), ymV = /^\d{4}-\d{2}$/.test(b.ref || '') ? b.ref : c.aPagar(hoje), valor = valorCel(b.valor, 'Valor da fatura');
-    const compras = soma(e.lanc.filter(l => l.forma === 'credito' && c.venctoDe(String(l.data)) === ymV), l => l.valor);
-    doc = { tipo: 'fatura', ref: ymV, valor, diferenca: r2(valor - compras), data: hoje, em, por: 'JARVIS' };
+    const empresa = b.cartao === 'empresa', e = estadoCeleiro(), ymV = /^\d{4}-\d{2}$/.test(b.ref || '') ? b.ref : cartaoCel(e.cfg, empresa).aPagar(hoje), valor = valorCel(b.valor, 'Valor da fatura');
+    const compras = soma(faturaCel(e, ymV, empresa).compras, l => l.valor);
+    doc = { tipo: 'fatura', ref: (empresa ? 'empresa@' : '') + ymV, valor, diferenca: r2(valor - compras), data: hoje, em, por: 'JARVIS' };
   } else if (tipo === 'custos') doc = { tipo: 'custos', ref: ymDe(hoje), valor: valorCel(b.valor, 'Custos'), data: hoje, em, por: 'JARVIS' };
   else if (tipo === 'prolabore') doc = { tipo: 'prolabore', ref: ymDe(hoje), valor: b.recebido === false || b.valor === 0 ? 0 : 1, data: hoje, em, por: 'JARVIS' };
   else throw new Erro('Tipo: saldo, fatura, custos ou prolabore.');

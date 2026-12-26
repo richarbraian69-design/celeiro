@@ -370,7 +370,8 @@ body{margin:0;min-height:100vh;min-height:100dvh}
 .ap .cx-tab td.n .campo{width:120px;max-width:none}
 .ap .cx-tab td select.campo{min-width:120px}
 .ap .cx-tab .cx-obs{margin-top:6px;font-size:15px;background:transparent;box-shadow:inset 0 0 0 1px var(--separador)}
-.ap .cx-tab td.cx-conta{text-align:center;vertical-align:middle}
+@media (max-width:760px){.ap .tab-custos{table-layout:fixed}.ap .tab-custos th{white-space:normal;vertical-align:bottom}.ap .tab-custos th:nth-child(2){width:96px}.ap .tab-custos th:nth-child(3){width:92px}.ap .tab-custos th:nth-child(4){width:48px}.ap .tab-custos .campo{min-width:0;width:100%}}
+.ap .tab-custos th:nth-child(3),.ap .tab-custos td.cx-conta,.ap .cx-tab td.cx-conta{text-align:center;vertical-align:middle}
 
 /* ---------- tabelas ---------- */
 .ap .tab-w{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -1100,8 +1101,9 @@ function liquidoNoMes(fundoId, ym){ return soma(S.movs.filter(function(m){ retur
 function ultimoAjuste(tipo, ref){ var l=S.ajustes.filter(function(a){ return a.tipo===tipo && a.ref===ref; }).sort(function(a,b){ return String(b.em).localeCompare(String(a.em)); }); return l[0]||null; }
 function comprasFatura(ymV,k){ return soma(compraDaFatura(ymV,k),function(l){return l.valor;}); }
 /* Fatura informada: o valor que o banco mostrava no dia, mais as compras com data DEPOIS desse dia. Compra de antes, lançada só depois, já estava no valor do banco. */
-/* O valor informado em Ajustar finanças é o do cartão pessoal; a fatura empresarial é a soma do que foi lançado nela */
-function faturaTotal(ymV,k){ if(k==='empresa') return comprasFatura(ymV,k); var a=ultimoAjuste('fatura',ymV); if(!a) return comprasFatura(ymV); return num(a.valor)+soma(compraDaFatura(ymV).filter(function(l){ return l.data>a.data; }),function(l){ return l.valor; }); }
+function refFatura(ymV,k){ return k==='empresa' ? 'empresa@'+ymV : ymV; }
+function ajusteFatura(ymV,k){ return ultimoAjuste('fatura',refFatura(ymV,k)); }
+function faturaTotal(ymV,k){ var a=ajusteFatura(ymV,k); if(!a) return comprasFatura(ymV,k); return num(a.valor)+soma(compraDaFatura(ymV,k).filter(function(l){ return l.data>a.data; }),function(l){ return l.valor; }); }
 function ymFaturaAPagar(k){ var hj=hoje(), ab=venctoDe(hj,k), ant=addMes(ab,-1); return hj<=dataVencto(ant,k) ? ant : ab; }
 function gastoNormalCartaoEstimado(){
   var t=0; (cfg().caixinhas||[]).forEach(function(cx){ (cx.itens||[]).forEach(function(it){ if(!it.paraFundo && formaPadrao(cx,it)==='credito') t+=valorItem(it); }); });
@@ -1174,6 +1176,14 @@ function divide(c){
 }
 function custoEmpresa(){ return soma(cfg().custosEmpresa||[], function(c){return num(c.valor);}); }
 function proLabore(){ return num(cfg().proLabore.vida)+num(cfg().proLabore.guardar); }
+/* Custo da Crown marcado como pago no cartão empresarial sai na fatura, não por fora */
+function custosNoCartao(){ return soma((cfg().custosEmpresa||[]).filter(function(c){ return c.cartao; }),function(c){ return num(c.valor); }); }
+/* Quanto esperar da fatura empresarial: a informada; sem ela, os custos marcados mais as compras da casa. Fatura ainda aberta nunca conta menos que o esperado */
+function faturaEmpresaPrevista(ymV,vItem){
+  var est=custosNoCartao()+Math.max(comprasFatura(ymV,'empresa'),orcCartaoEmpresa(vItem));
+  if(!ajusteFatura(ymV,'empresa')) return est;
+  var tot=faturaTotal(ymV,'empresa'); return ymV>=venctoDe(hoje(),'empresa') ? Math.max(tot,est) : tot;
+}
 /* Situação dos recebimentos do mês escolhido: atrasado = passou do dia (ou o mês já acabou) e segue a receber */
 var COR_ST={recebido:'var(--verde)',pendente:'var(--cinza2)',atrasado:'var(--vermelho)'}, ROT_ST={recebido:'Recebido',pendente:'A receber',atrasado:'Atrasado',isento:'Isento'};
 function resumoReceb(){
@@ -1198,8 +1208,8 @@ function barraPilha(partes, rotulo, cls){
 function pilhaReceb(r){ return barraPilha(['recebido','pendente','atrasado'].map(function(k){ return {cor:COR_ST[k], rot:ROT_ST[k], v:r.t[k].v, n:r.t[k].n}; }), 'Recebimentos de '+nomeMesCurto(S.mes)); }
 /* Casa e Crown juntas no mês escolhido */
 function juntasDoMes(){
-  var fat=faturamento(), base=fat.previsto, custos=custoEmpresa(), impV=base*num(cfg().impostoPct)/100;
-  var ym=S.mes, venc=dataVencto(ym), aj=ultimoAjuste('fatura',ym), lanc=comprasFatura(ym), orc=prevTotal(), noC=Math.min(orc,gastoNormalCartao()), noE=orcCartaoEmpresa(), fatE=Math.max(comprasFatura(ym,'empresa'),noE);
+  var fat=faturamento(), base=fat.previsto, custos=custoEmpresa()-custosNoCartao(), impV=base*num(cfg().impostoPct)/100;
+  var ym=S.mes, venc=dataVencto(ym), aj=ultimoAjuste('fatura',ym), lanc=comprasFatura(ym), orc=prevTotal(), noC=Math.min(orc,gastoNormalCartao()), noE=orcCartaoEmpresa(), fatE=faturaEmpresaPrevista(ym);
   /* Fatura informada vale; já vencida e com compras lançadas, valem as compras; sem nada, o que o orçamento põe no cartão */
   var fatura = aj ? faturaTotal(ym) : (venc<hoje() && lanc>0) ? lanc : Math.max(lanc,noC), fora=Math.max(0,orc-noC-noE);
   var total=base-custos-impV-fatura-fora-fatE, casa=fatura+fora, faltaCasa=casa-proLabore();
@@ -1642,10 +1652,10 @@ function vCaixinhasEditar(cxs,noCartao){
 function vCartao(){
   var hj=hoje();
   function cartaoFatura(k, ymV, titulo, estado){
-    var compras=compraDaFatura(ymV,k), aj=k==='pessoal'?ultimoAjuste('fatura',ymV):null, tot=faturaTotal(ymV,k), per=periodoFatura(ymV,k), dif=tot-soma(compras,function(l){return l.valor;});
+    var compras=compraDaFatura(ymV,k), aj=ajusteFatura(ymV,k), fixos=k==='empresa'&&!aj?custosNoCartao():0, tot=faturaTotal(ymV,k), per=periodoFatura(ymV,k), dif=tot-soma(compras,function(l){return l.valor;});
     var porCx={}; compras.forEach(function(l){ porCx[l.caixinha]=(porCx[l.caixinha]||0)+l.valor; });
     var linhas=Object.keys(porCx).sort(function(a,b){return porCx[b]-porCx[a];}).map(function(id){ return '<div><span>'+tagCx(id)+'</span><b>'+brl(porCx[id])+'</b></div>'; }).join('');
-    return '<div class="cartao"><h4>'+titulo+' '+estado+'</h4><div class="grande">'+brl0(tot)+'<small>vence '+dataBR(dataVencto(ymV,k))+'</small></div><p class="nota">Compras de '+dataBR(per[0])+' a '+dataBR(per[1])+' · '+compras.length+' compra'+(compras.length===1?'':'s')+'</p><div class="linhas">'+(aj&&Math.abs(dif)>0.009?'<div><span>Ajuste informado em '+dataBR(aj.data)+'</span><b>'+(dif<0?'−':'')+brl(Math.abs(dif))+'</b></div>':'')+(linhas||(aj?'':'<div><span>Nenhuma compra neste cartão ainda.</span></div>'))+'</div></div>';
+    return '<div class="cartao"><h4>'+titulo+' '+estado+'</h4><div class="grande">'+brl0(tot)+'<small>vence '+dataBR(dataVencto(ymV,k))+'</small></div><p class="nota">Compras de '+dataBR(per[0])+' a '+dataBR(per[1])+' · '+compras.length+' compra'+(compras.length===1?'':'s')+(fixos?'. Ainda vão entrar '+brl0(fixos)+' de custos fixos da Crown.':'')+'</p><div class="linhas">'+(aj&&Math.abs(dif)>0.009?'<div><span>Ajuste informado em '+dataBR(aj.data)+'</span><b>'+(dif<0?'−':'')+brl(Math.abs(dif))+'</b></div>':'')+(linhas||(aj?'':'<div><span>Nenhuma compra neste cartão ainda.</span></div>'))+'</div></div>';
   }
   function secao(k){
     var d=diasCartao(k), ymAb=venctoDe(hj,k), ymAnt=addMes(ymAb,-1), fechada=hj<=dataVencto(ymAnt,k);
@@ -1707,7 +1717,7 @@ function clientesQueSairam(){
   var ymH=ymDe(hoje());
   return '<section class="secao"><p class="rot">Clientes que saíram</p><div class="painel"><div class="tab-w"><table class="tab-saiu"><tbody>'+l.map(function(c){
     var meses=[]; for(var i=1;i>=-12;i--) meses.push(addMes(ymH,i)); if(c.saiu && c.ativo!==false && meses.indexOf(c.saiu)<0) meses.push(c.saiu);
-    return '<tr class="inativo"><td>'+esc(c.nome)+'<small class="nota">'+brl0(c.valor)+' por mês</small></td><td><select class="campo" data-cli-saiu="'+esc(c.id)+'" aria-label="Mês em que '+esc(c.nome)+' saiu">'+(c.ativo===false?'<option value="" selected>Fora de todos os meses</option>':'')+meses.map(function(m){ return '<option value="'+m+'"'+(c.ativo!==false&&c.saiu===m?' selected':'')+'>Saiu em '+nomeMes(m)+'</option>'; }).join('')+'</select></td><td class="n"><button class="link" data-act="cli-reativar" data-id="'+esc(c.id)+'">Voltou</button></td></tr>';
+    return '<tr class="inativo"><td>'+esc(c.nome)+'<small class="nota">'+brl0(c.valor)+' por mês</small></td><td><select class="campo" data-cli-saiu="'+esc(c.id)+'" aria-label="Mês em que '+esc(c.nome)+' saiu">'+(c.ativo===false?'<option value="" selected>Fora de todos</option>':'')+meses.map(function(m){ return '<option value="'+m+'"'+(c.ativo!==false&&c.saiu===m?' selected':'')+'>Saiu em '+nomeMes(m)+'</option>'; }).join('')+'</select></td><td class="n"><button class="link" data-act="cli-reativar" data-id="'+esc(c.id)+'">Voltou</button></td></tr>';
   }).join('')+'</tbody></table></div></div><p class="nota">O mês da saída já não conta. Os meses antes dele continuam como estavam.</p></section>';
 }
 function vEmpresa(){
@@ -1727,9 +1737,9 @@ function vEmpresa(){
   var J=juntasDoMes();
   var juntas='<div class="cartao"><h4>Casa e Crown juntas em '+nomeMesCurto(S.mes)+'</h4><div class="linhas">'+
     '<div><span>Entra dos clientes</span><b>'+brl0(base)+'</b></div>'+
-    '<div><span>Custos'+(impV?' e imposto':'')+' da Crown</span><b>−'+brl0(custos+impV)+'</b></div>'+
+    '<div><span>Custos'+(impV?' e imposto':'')+' da Crown'+(custosNoCartao()>0?' fora do cartão':'')+'</span><b>−'+brl0(J.custos+impV)+'</b></div>'+
     '<div><span>Cartão pessoal (vence '+dataBR(J.venc)+(J.informada?'':', estimada')+')</span><b>−'+brl0(J.fatura)+'</b></div>'+
-    (J.fatE?'<div><span>Compras no cartão empresarial (vence '+dataBR(dataVencto(S.mes,'empresa'))+')</span><b>−'+brl0(J.fatE)+'</b></div>':'')+
+    (J.fatE?'<div><span>Cartão empresarial (vence '+dataBR(dataVencto(S.mes,'empresa'))+')</span><b>−'+brl0(J.fatE)+'</b></div>':'')+
     '<div><span>Gastos da casa fora do cartão</span><b>−'+brl0(J.fora)+'</b></div>'+
     '<div class="total'+(J.total<0?' neg':'')+'"><span>'+(J.total<0?'Falta no mês':'Sobra no mês')+'</span><b>'+brl0(Math.abs(J.total))+'</b></div></div>'+
     '<p class="nota">Antes de guardar em qualquer reserva. Do orçamento da casa de '+brl0(J.orc)+', '+brl0(J.noC)+' vão no cartão e só saem na fatura do mês seguinte.</p>'+
@@ -1778,7 +1788,7 @@ function vEmpresa(){
   var falta=Math.max(0,num(M.proLaboreAlvo)-suaParte);
   var precisa=porCliente?Math.ceil(falta/porCliente):0;
 
-  var custosL=(cfg().custosEmpresa||[]).map(function(c,i){ return '<tr><td><input class="campo" data-cfg="custosEmpresa.'+i+'.nome" value="'+esc(c.nome)+'" aria-label="Custo">'+(c.nota?'<small class="nota">'+esc(c.nota)+'</small>':'')+'</td><td class="n"><input class="campo num" data-cfg="custosEmpresa.'+i+'.valor" data-tipo="num" value="'+String(num(c.valor)).replace('.',',')+'" aria-label="Valor"></td><td class="n"><button class="icone-btn" data-act="custo-rm" data-i="'+i+'" aria-label="Remover">'+I.x+'</button></td></tr>'; }).join('');
+  var custosL=(cfg().custosEmpresa||[]).map(function(c,i){ return '<tr><td><input class="campo" data-cfg="custosEmpresa.'+i+'.nome" value="'+esc(c.nome)+'" aria-label="Custo">'+(c.nota?'<small class="nota">'+esc(c.nota)+'</small>':'')+'</td><td class="n"><input class="campo num" data-cfg="custosEmpresa.'+i+'.valor" data-tipo="num" value="'+String(num(c.valor)).replace('.',',')+'" aria-label="Valor"></td><td class="cx-conta"><input type="checkbox" data-cfg="custosEmpresa.'+i+'.cartao" data-tipo="bool"'+(c.cartao?' checked':'')+' aria-label="'+esc(c.nome)+' é pago no cartão empresarial"></td><td class="n"><button class="icone-btn" data-act="custo-rm" data-i="'+i+'" aria-label="Remover">'+I.x+'</button></td></tr>'; }).join('');
 
   return '<div class="pagina"><div><h2 class="h2">Agência <em>Crown</em></h2><p class="intro">A empresa é uma terceira pessoa: paga os custos, o seu pró-labore e guarda a própria reserva. O que sobra não é dinheiro da casa.</p></div>'+
     '<div class="plano"><div class="plano-col">'+plano+juntas+'</div>'+metas+'</div>'+
@@ -1798,7 +1808,7 @@ function vEmpresa(){
     '<div class="plano"><div class="cartao"><h4>Meta de clientes</h4><div class="grande">'+precisa+'<small>clientes a mais para o pró-labore de '+brl0(M.proLaboreAlvo)+' vir só da agência</small></div>'+
       '<div class="linhas"><div><span>Sua parte nos clientes da agência (mês cheio, sem isenções)</span><b>'+brl0(suaParte)+'</b></div><div><span>Cada cliente de '+brl0(M.ticketMedio)+' rende para você</span><b>'+brl0(porCliente)+'</b></div><div class="total"><span>Prospectar</span><b>'+precisa+' cliente'+(precisa===1?'':'s')+'</b></div></div></div>'+
       graficoSaidas(J)+'</div>'+
-    '<section class="secao"><p class="rot">Custos da Crown · '+brl0(custos)+' por mês</p><div class="painel"><div class="tab-w"><table><tbody>'+custosL+'</tbody></table></div></div><div class="acoes"><button class="link" data-act="custo-add">Adicionar custo</button></div></section>'+
+    '<section class="secao"><p class="rot">Custos da Crown · '+brl0(custos)+' por mês'+(custosNoCartao()>0?', '+brl0(custosNoCartao())+' no cartão empresarial':'')+'</p><div class="painel"><div class="tab-w"><table class="tab-custos"><thead><tr><th>Custo</th><th class="n">Por mês</th><th>No cartão empresarial</th><th></th></tr></thead><tbody>'+custosL+'</tbody></table></div></div><div class="acoes"><button class="link" data-act="custo-add">Adicionar custo</button></div></section>'+
     clientesQueSairam()+
   '</div>';
 }
@@ -1848,14 +1858,14 @@ function vGraficos(){
 /* ---------- Vista: Ajustar finanças ---------- */
 function valorCampo(v){ return v==null ? '' : String(Math.round(v*100)/100).replace('.',','); }
 function vAjustar(){
-  var hj=hoje(), ymMes=ymDe(hj), ymP=ymFaturaAPagar(), ymN=addMes(ymP,1);
+  var hj=hoje(), ymMes=ymDe(hj), ymP=ymFaturaAPagar(), ymN=addMes(ymP,1), ymE=ymFaturaAPagar('empresa'), ymEN=addMes(ymE,1), custosFora=custoEmpresa()-custosNoCartao();
   var sc=ultimoAjuste('saldo','casa'), sk=ultimoAjuste('saldo','crown'), pl=ultimoAjuste('prolabore',ymMes), cuA=ultimoAjuste('custos',ymMes);
   function quando(a){ return a ? 'Último: '+brl(a.valor)+' em '+dataBR(a.data)+(a.tipo==='saldo' ? (a.data<hj ? '. <button class="link" type="button" data-act="saldo-confirma" data-ref="'+esc(a.ref)+'">Continua '+brl(a.valor)+' hoje</button>' : ' (hoje)') : '') : 'Ainda não informado'; }
   function campo(id,rot,ajuda,atual){ return '<label>'+rot+'<input class="campo num" id="'+id+'" inputmode="decimal" placeholder="'+(atual!=null?'sem mudar ('+brl(atual).replace(/R\$\s*/,'')+')':'0,00')+'" autocomplete="off"><small class="nota">'+ajuda+'</small></label>'; }
   var suspeitos=S.lanc.filter(function(l){ return l.valor>=5000 && (ymDe(l.data)===ymMes || ymDe(l.data)===addMes(ymMes,-1)); }).sort(function(a,b){ return b.valor-a.valor; });
   var est=gastoNormalCartaoEstimado(), normalCfg=num(cfg().cartao&&cfg().cartao.normal);
   var hist=[].concat(
-    S.ajustes.filter(function(a){ return a.tipo==='saldo' || a.tipo==='fatura' || a.tipo==='custos'; }).map(function(a){ return {em:a.em, data:a.data, id:a.id, col:'ajustes', txt:(a.tipo==='saldo'?(a.ref==='casa'?'Saldo da conta da casa':'Saldo da conta da Crown'):a.tipo==='custos'?'Custos da Crown a pagar em '+nomeMesCurto(a.ref):'Fatura que vence '+dataBR(dataVencto(a.ref))), val:a.valor}; }),
+    S.ajustes.filter(function(a){ return a.tipo==='saldo' || a.tipo==='fatura' || a.tipo==='custos'; }).map(function(a){ return {em:a.em, data:a.data, id:a.id, col:'ajustes', txt:(a.tipo==='saldo'?(a.ref==='casa'?'Saldo da conta da casa':'Saldo da conta da Crown'):a.tipo==='custos'?'Custos da Crown a pagar em '+nomeMesCurto(a.ref):a.ref.indexOf('empresa@')===0?'Fatura empresarial que vence '+dataBR(dataVencto(a.ref.slice(8),'empresa')):'Fatura pessoal que vence '+dataBR(dataVencto(a.ref))), val:a.valor}; }),
     S.movs.filter(function(m){ return m.tipo==='ajuste'; }).map(function(m){ var f=acharFundo(m.fundo)||{}; return {em:m.data+'T23:59', data:m.data, id:m.id, col:'movimentos', txt:'Saldo de '+(f.nome||'reserva')+' ('+(m.valor<0?'−':'+')+brl(Math.abs(m.valor))+')', val:null}; })
   ).sort(function(a,b){ return String(b.em).localeCompare(String(a.em)); }).slice(0,15);
   return '<div class="pagina"><div><h2 class="h2">Ajustar <em>finanças</em></h2><p class="intro">Acerte os números do Celeiro com o que o banco mostra hoje. Ajuste não conta como gasto nem como dinheiro guardado no mês. Preencha só o que mudou: campo em branco não muda nada. Se um saldo continua igual, use o "Continua… hoje" embaixo dele.</p></div>'+
@@ -1864,13 +1874,17 @@ function vAjustar(){
     '<div class="forma"><h3>Contas no <em>banco</em></h3><div class="campos">'+
       campo('aj-casa','Saldo da conta da casa hoje',quando(sc),sc?sc.valor:null)+
       campo('aj-crown','Saldo da conta da Crown hoje',quando(sk),sk?sk.valor:null)+
-      campo('aj-custos','Custos da Crown de '+nomeMesCurto(ymMes)+' ainda a pagar',(cuA?'Último: '+brl(cuA.valor)+' em '+dataBR(cuA.data)+'. ':'')+'Do total de '+brl0(custoEmpresa())+' do mês. Sem informar, a projeção desconta o total.',cuA?cuA.valor:custoEmpresa())+
+      campo('aj-custos','Custos da Crown de '+nomeMesCurto(ymMes)+' ainda a pagar',(cuA?'Último: '+brl(cuA.valor)+' em '+dataBR(cuA.data)+'. ':'')+(custosNoCartao()>0?'Só os '+brl0(custosFora)+' pagos fora do cartão empresarial':'Do total de '+brl0(custosFora)+' do mês')+'. Sem informar, a projeção desconta tudo.',cuA?cuA.valor:custosFora)+
     '</div><label class="aj-check"><input type="checkbox" id="aj-pl"'+(pl&&pl.valor===1?' checked':'')+'> O pró-labore de '+nomeMesCurto(ymMes)+' já entrou na conta da casa</label></div>'+
     '<div class="forma"><h3>Cartão de crédito <em>pessoal</em></h3><div class="campos">'+
       campo('aj-fat0','Fatura que vence '+dataBR(dataVencto(ymP)),'O Celeiro soma '+brl(comprasFatura(ymP))+' em compras lançadas'+(ultimoAjuste('fatura',ymP)?'; com o último ajuste, '+brl(faturaTotal(ymP)):''),faturaTotal(ymP))+
       campo('aj-fat1','Próxima fatura (vence '+dataBR(dataVencto(ymN))+')','Parcelas e compras que já caem nela. Hoje: '+brl(faturaTotal(ymN)),faturaTotal(ymN))+
       campo('aj-normal','Quanto do orçamento vai no cartão, por mês',normalCfg>0?'Informado por você. Apague para voltar à estimativa ('+brl0(est)+').':'Estimado pelas caixinhas pagas no crédito: '+brl0(est)+'. As projeções usam para a fatura dos próximos meses.',normalCfg>0?normalCfg:est)+
     '</div></div>'+
+    '<div class="forma"><h3>Cartão de crédito <em>empresarial</em></h3><div class="campos">'+
+      campo('aj-fatE0','Fatura que vence '+dataBR(dataVencto(ymE,'empresa')),'O valor inteiro que o banco mostra. O Celeiro soma '+brl(comprasFatura(ymE,'empresa'))+' em compras lançadas'+(ajusteFatura(ymE,'empresa')?'; com o último ajuste, '+brl(faturaTotal(ymE,'empresa')):''),faturaTotal(ymE,'empresa'))+
+      campo('aj-fatE1','Próxima fatura (vence '+dataBR(dataVencto(ymEN,'empresa'))+')','Parcelas e compras que já caem nela. Hoje: '+brl(faturaTotal(ymEN,'empresa')),faturaTotal(ymEN,'empresa'))+
+    '</div><p class="nota">'+(custosNoCartao()>0?brl0(custosNoCartao())+' de custos fixos da Crown estão marcados neste cartão e não são descontados de novo.':'Se algum custo fixo da Crown é pago neste cartão, marque-o na aba Crown, em Custos, para não contar duas vezes.')+'</p></div>'+
     (fundos().length?'<div class="forma"><h3>Reservas do <em>celeiro</em></h3><div class="campos">'+fundos().map(function(f){ return campo('aj-f-'+f.id,esc(f.nome),'No Celeiro hoje: '+brl(saldoFundo(f.id)),saldoFundo(f.id)); }).join('')+'</div></div>':'')+
     '<div class="acoes"><button class="btn btn-escuro" type="submit">Salvar ajuste</button><span class="nota">O que ficar em branco não muda.</span></div></form>'+
     (hist.length?'<section class="secao"><p class="rot">Ajustes feitos</p><div class="cartao"><div class="linhas">'+hist.map(function(h){ return '<div><span>'+dataBR(h.data)+' · '+esc(h.txt)+'</span><b>'+(h.val!=null?brl(h.val):'')+'<button class="icone-btn mv-x" data-act="aj-rm" data-col="'+h.col+'" data-id="'+esc(h.id)+'" aria-label="Apagar este ajuste" title="Apagar">'+I.x+'</button></b></div>'; }).join('')+'</div></div></section>':'')+
@@ -1885,16 +1899,17 @@ function calcProjecao(){
   var orc=prevTotalModo(modo), pl=proLabore(), noCartao=Math.min(orc,gastoNormalCartao()), noEmpresa=orcCartaoEmpresa(vModo), foraCartao=Math.max(0,orc-noCartao-noEmpresa);
   var fam=fundos().filter(function(f){return f.tipo==='familia';})[0], famMeta=fam?num(fam.meta):0, famMensal=fam?num(fam.mensal):0;
   var crownF=fundos().filter(function(f){return f.tipo==='empresa';})[0];
-  var imp=num(cfg().impostoPct), resPct=num(cfg().reservaEmpresa.metaPct), custos=custoEmpresa(), ticket=num(cfg().metaClientes.ticketMedio);
+  var imp=num(cfg().impostoPct), resPct=num(cfg().reservaEmpresa.metaPct), custos=custoEmpresa()-custosNoCartao(), ticket=num(cfg().metaClientes.ticketMedio);
   var custosAj=ultimoAjuste('custos',ym0), custos0=custosAj?Math.max(0,num(custosAj.valor)):custos;
   /* Fatura que vence em cada mês: a informada em Ajustar finanças (mais as compras lançadas depois); sem informação, o que o orçamento põe no cartão.
      Só some da conta a fatura que venceu ANTES do saldo informado (já saiu dele). Se venceu depois do saldo, ainda precisa sair dele, mesmo que já esteja paga. */
   function faturaQueVence(ym,i,k){
-    var venc=dataVencto(ym,k), saldo=k==='empresa'?sk:sc, normal=k==='empresa'?noEmpresa:noCartao;
+    var venc=dataVencto(ym,k), saldo=k==='empresa'?sk:sc;
     if(saldo ? venc<saldo.data : venc<hj) return {valor:0,venc:venc,pago:true};
-    var aj=k==='empresa'?null:ultimoAjuste('fatura',ym), lancado=comprasFatura(ym,k);
+    if(k==='empresa'){ var prev=faturaEmpresaPrevista(ym,vModo); return {valor:prev,venc:venc,informada:!!ajusteFatura(ym,k) && prev===faturaTotal(ym,k)}; }
+    var aj=ultimoAjuste('fatura',ym), lancado=comprasFatura(ym);
     if(aj) return {valor:faturaTotal(ym),venc:venc,informada:true,depoisSaldo:venc<hj};
-    return {valor:Math.max(lancado, i===0 && lancado>0 ? lancado : normal),venc:venc,depoisSaldo:venc<hj};
+    return {valor:Math.max(lancado, i===0 && lancado>0 ? lancado : noCartao),venc:venc,depoisSaldo:venc<hj};
   }
   function vModo(it){ return (modo==='ideal' && it.ideal!=null) ? num(it.ideal) : num(it.valor); }
   var fimMes0=ym0+'-'+pad(diasNoMes(ym0)), famId=fam?fam.id:null, crownId=crownF?crownF.id:null;
@@ -1938,7 +1953,7 @@ function calcProjecao(){
     saldoCrown+=tirarC-guardarC; reservaCrown+=guardarC-tirarC;
     if(i===0) guardarC+=crownDepois;
     linhas.push({ym:ym, entra:entra, fatura:fatura.valor, faturaVenc:fatura.venc, faturaInf:!!fatura.informada, faturaDepois:!!fatura.depoisSaldo, fora:fora, guardar:guardar, tirar:tirar, saldoCasa:saldoCasa, reservaFam:reservaFam,
-      fat:fat, custos:custosM, imposto:imposto, faturaE:fatE.valor, faturaEVenc:fatE.venc, pl:plC, resultado:resultado, guardarC:guardarC, tirarC:tirarC, saldoCrown:saldoCrown, reservaCrown:reservaCrown});
+      fat:fat, custos:custosM, imposto:imposto, faturaE:fatE.valor, faturaEVenc:fatE.venc, faturaEInf:!!fatE.informada, pl:plC, resultado:resultado, guardarC:guardarC, tirarC:tirarC, saldoCrown:saldoCrown, reservaCrown:reservaCrown});
   }
   return {linhas:linhas, fd:fd, foraJa:foraJa, depoisLanc:depoisLanc, famDepois:famDepois, crownDepois:crownDepois, plDepoisCasa:plDepoisCasa, plDepoisCrown:plDepoisCrown, sc:sc, sk:sk, plRec:plRec, pl:pl, custosCheio:custos, custos0:custos0, custosAj:custosAj, orc:orc, noCartao:noCartao, foraCartao:foraCartao, modo:modo, fam:fam, famMeta:famMeta, famMensal:famMensal, crownF:crownF,
     inicioCasa:sc?sc.valor:0, inicioCrownConta:sk?sk.valor:0, inicioFam:fam?saldoFundo(fam.id):0, inicioCrown:crownF?saldoFundo(crownF.id):0};
@@ -2041,7 +2056,7 @@ function vProjecoes(){
   var meses=L.map(function(l,i){
     return '<details class="pj-mes" data-pj="'+l.ym+'"'+(S.projAberto[l.ym]?' open':'')+'><summary><span>'+mai(nomeMesCurto(l.ym))+(i===0||l.ym.slice(5)==='01'?' <small class="nota">'+l.ym.slice(0,4)+'</small>':'')+'</span><b'+(l.saldoCasa<-0.5?' class="neg"':'')+'>'+brl0(l.saldoCasa)+'</b><b'+(l.saldoCrown<-0.5?' class="neg"':'')+'>'+brl0(l.saldoCrown)+'</b></summary><div class="pj-det">'+
       '<div><p class="rot">Casa</p><div class="linhas">'+item('Pró-labore',l.entra)+item('Cartão pessoal',-l.fatura,'vence '+dataBR(l.faturaVenc)+(l.faturaInf?'':', estimado'))+item('Pix, boleto e débito',-l.fora,i===0?'o que falta gastar':'')+item('Guarda na reserva',-l.guardar)+item('Tira da reserva',l.tirar)+fica(l.saldoCasa)+'</div></div>'+
-      '<div><p class="rot">Crown</p><div class="linhas">'+item('Clientes',l.fat,i===0?'o que falta receber':'')+item('Custos',-l.custos,i===0&&R.custosAj?'o que falta pagar':'')+item('Imposto',-l.imposto)+item('Compras no cartão empresarial',-l.faturaE,'vence '+dataBR(l.faturaEVenc))+item('Pró-labore',-l.pl)+item('Guarda na reserva',-l.guardarC)+item('Tira da reserva',l.tirarC)+fica(l.saldoCrown)+'</div></div></div></details>';
+      '<div><p class="rot">Crown</p><div class="linhas">'+item('Clientes',l.fat,i===0?'o que falta receber':'')+item('Custos',-l.custos,i===0&&R.custosAj?'o que falta pagar':custosNoCartao()>0?'fora do cartão':'')+item('Imposto',-l.imposto)+item('Cartão empresarial',-l.faturaE,'vence '+dataBR(l.faturaEVenc)+(l.faturaEInf?'':', estimado'))+item('Pró-labore',-l.pl)+item('Guarda na reserva',-l.guardarC)+item('Tira da reserva',l.tirarC)+fica(l.saldoCrown)+'</div></div></div></details>';
   }).join('');
 
   var serRes=[], metas=[], crownMeta=R.crownF?num(R.crownF.meta):0, chega=R.fam&&R.famMeta?L.filter(function(l){ return l.reservaFam>=R.famMeta-0.5; })[0]:null;
@@ -2056,7 +2071,7 @@ function vProjecoes(){
     '<li>O pró-labore de '+mes0+' '+(R.plRec?'já entrou':'ainda vai entrar')+' na casa. <button class="link" data-act="pl-alternar">'+(R.plRec?'Ainda não entrou':'Já entrou')+'</button></li>'+
     (depois.length?'<li>Contam como recebidos depois do saldo da Crown: '+depois.map(function(x){ return esc(x.nome); }).join(', ')+'. <button class="link" data-act="receb-no-saldo">Já estavam no saldo</button></li>':'')+
     '<li>Casa: cada mês paga a fatura que vence nele e '+brl0(R.foraCartao)+' de Pix, boleto e débito. Fatura sem valor informado conta '+brl0(R.noCartao)+'.</li>'+
-    '<li>Crown: os clientes de hoje continuam pagando, e quem já tem mês de saída para de contar nele. As compras no cartão empresarial somam aos custos fixos.</li>'+
+    '<li>Crown: os clientes de hoje continuam pagando, e quem já tem mês de saída para de contar nele. Custo marcado como pago no cartão empresarial sai só na fatura dele.</li>'+
     '<li>As reservas só recebem quando sobra dinheiro e cobrem a conta quando falta.</li></ul>'+
     '<div class="acoes"><button class="btn btn-claro btn-p" data-act="ver" data-v="ajustar">Ajustar finanças</button></div>';
 
@@ -2524,6 +2539,7 @@ document.addEventListener('submit',function(ev){
     var c3=vA('aj-custos'); if(c3!=null) ops.push(['ajustes',{tipo:'custos',ref:ymDe(hjA),valor:Math.max(0,c3),data:hjA,em:emA,por:quem}]);
     var f0=vA('aj-fat0'); if(f0!=null) ops.push(['ajustes',{tipo:'fatura',ref:ymP,valor:f0,diferenca:Math.round((f0-comprasFatura(ymP))*100)/100,data:hjA,em:emA,por:quem}]);
     var f1=vA('aj-fat1'); if(f1!=null) ops.push(['ajustes',{tipo:'fatura',ref:ymN,valor:f1,diferenca:Math.round((f1-comprasFatura(ymN))*100)/100,data:hjA,em:emA,por:quem}]);
+    [['aj-fatE0',ymFaturaAPagar('empresa')],['aj-fatE1',addMes(ymFaturaAPagar('empresa'),1)]].forEach(function(x){ var v=vA(x[0]); if(v!=null) ops.push(['ajustes',{tipo:'fatura',ref:refFatura(x[1],'empresa'),valor:v,diferenca:Math.round((v-comprasFatura(x[1],'empresa'))*100)/100,data:hjA,em:emA,por:quem}]); });
     fundos().forEach(function(fd){ var xv=vA('aj-f-'+fd.id); if(xv==null) return; var d=Math.round((xv-saldoFundo(fd.id))*100)/100; if(Math.abs(d)>0.009) ops.push(['movimentos',{fundo:fd.id,valor:d,data:hjA,nota:'Ajuste de saldo',tipo:'ajuste',por:quem}]); });
     var plEl=document.getElementById('aj-pl'), plA=ultimoAjuste('prolabore',ymDe(hjA)), plV=plEl&&plEl.checked?1:0;
     if(plEl && (plA?plA.valor:0)!==plV) ops.push(['ajustes',{tipo:'prolabore',ref:ymDe(hjA),valor:plV,data:hjA,em:emA,por:quem}]);
